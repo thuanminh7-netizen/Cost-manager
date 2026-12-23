@@ -80,16 +80,25 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update { it.copy(bankBalanceInput = sanitized) }
     }
 
-    fun skipInitialBalances(cashWalletName: String, bankWalletName: String) {
+    fun skipInitialBalances(
+        cashWalletName: String,
+        bankWalletName: String,
+        starterPresetLabels: com.app.expense.domain.usecase.StarterPresetLabels? = null,
+    ) {
         submit(
             cashWalletName = cashWalletName,
             cashBalance = 0L,
             bankWalletName = bankWalletName,
             bankBalance = 0L,
+            starterPresetLabels = starterPresetLabels,
         )
     }
 
-    fun finishOnboarding(cashWalletName: String, bankWalletName: String) {
+    fun finishOnboarding(
+        cashWalletName: String,
+        bankWalletName: String,
+        starterPresetLabels: com.app.expense.domain.usecase.StarterPresetLabels? = null,
+    ) {
         val state = _uiState.value
         val cashMinor = MoneyFormatter.parseToMinorUnits(
             rawInput = state.cashBalanceInput,
@@ -104,6 +113,7 @@ class OnboardingViewModel @Inject constructor(
             cashBalance = cashMinor,
             bankWalletName = bankWalletName,
             bankBalance = bankMinor,
+            starterPresetLabels = starterPresetLabels,
         )
     }
 
@@ -112,6 +122,7 @@ class OnboardingViewModel @Inject constructor(
         cashBalance: Long,
         bankWalletName: String,
         bankBalance: Long,
+        starterPresetLabels: com.app.expense.domain.usecase.StarterPresetLabels?,
     ) {
         val state = _uiState.value
         if (state.isSubmitting) return
@@ -126,6 +137,7 @@ class OnboardingViewModel @Inject constructor(
                     cashInitialBalance = cashBalance,
                     bankWalletName = bankWalletName,
                     bankInitialBalance = bankBalance,
+                    starterPresetLabels = starterPresetLabels,
                 )
                 _events.emit(OnboardingEvent.Completed)
             } finally {

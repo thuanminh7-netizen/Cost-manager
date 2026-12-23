@@ -85,27 +85,95 @@
     <string name="cat_selling">Selling Items</string>
     <string name="cat_income_other">Other</string>
 
-    <!-- Home Screen (Phase 1 Foundation) -->
+    <!-- Home Screen -->
     <string name="home_total_balance">Total Balance</string>
     <string name="home_cycle_subtitle">Cycle starts on day %1$d</string>
+    <string name="home_cycle_month_label">%1$s %2$d</string>
+    <string name="home_cycle_range_label">%1$s – %2$s</string>
     <string name="home_privacy_toggle_cd">Toggle amount visibility</string>
     <string name="home_income_label">Income</string>
     <string name="home_expense_label">Expense</string>
     <string name="home_wallets_section_title">Your Wallets</string>
+    <string name="home_presets_section_title">Quick Presets</string>
+    <string name="home_preset_add">New preset</string>
+    <string name="home_preset_recorded">Saved: %1$s (%2$s)</string>
     <string name="home_recent_section_title">Recent Transactions</string>
+    <string name="home_see_all">See all</string>
     <string name="home_empty_transactions_title">No transactions yet</string>
-    <string name="home_empty_transactions_subtitle">Tap the + button below to record your first expense or income.</string>
+    <string name="home_empty_transactions_subtitle">Tap the + button below or a 1-tap preset to record your first transaction.</string>
+    <string name="home_drive_banner_title">Keep your data safe</string>
+    <string name="home_drive_banner_body">You have recorded 3+ transactions. Google Drive automatic backup can be enabled in Settings.</string>
+    <string name="home_drive_banner_dismiss_cd">Dismiss backup reminder</string>
 
-    <!-- Quick-Add Sheet Preview (Phase 1 Shell) -->
+    <!-- Starter Presets -->
+    <string name="preset_starter_coffee">Coffee</string>
+    <string name="preset_starter_breakfast">Breakfast</string>
+    <string name="preset_starter_fuel">Fuel</string>
+
+    <!-- Add Preset Dialog -->
+    <string name="preset_dialog_title">New Quick Preset</string>
+    <string name="preset_dialog_label">Preset name</string>
+    <string name="preset_dialog_label_hint">e.g. Coffee, Lunch, Fuel</string>
+    <string name="preset_dialog_amount">Amount (%1$s)</string>
+    <string name="preset_dialog_category">Category</string>
+    <string name="preset_dialog_save">Save preset</string>
+
+    <!-- Quick-Add Sheet -->
     <string name="quick_add_title">Quick Add</string>
-    <string name="quick_add_phase1_placeholder_title">Quick-Add Engine Coming in Phase 2</string>
-    <string name="quick_add_phase1_placeholder_body">Natural 1-line input, voice recognition, smart category suggestions, and the built-in calculator numpad will be activated in Phase 2.</string>
+    <string name="quick_add_edit_title">Edit Transaction</string>
+    <string name="quick_add_type_expense">Expense</string>
+    <string name="quick_add_type_income">Income</string>
+    <string name="quick_add_type_transfer">Transfer</string>
+    <string name="quick_add_smart_hint">Try: "coffee 35k", "rent 3tr5", "lunch 40+15"</string>
+    <string name="quick_add_voice_cd">Voice input</string>
+    <string name="quick_add_voice_prompt">Say your expense, e.g. coffee 35k</string>
+    <string name="quick_add_voice_unavailable">Voice input is not available on this device.</string>
+    <string name="quick_add_multiply_1000_chip">×1.000 (%1$s)</string>
+    <string name="quick_add_from_wallet">From wallet</string>
+    <string name="quick_add_to_wallet">To wallet</string>
+    <string name="quick_add_select_wallet">Select wallet</string>
+    <string name="quick_add_select_date">Select date</string>
+    <string name="quick_add_today">Today</string>
+    <string name="quick_add_yesterday">Yesterday</string>
+    <string name="quick_add_note_placeholder">Add note</string>
+    <string name="quick_add_save">SAVE</string>
+    <string name="quick_add_update">UPDATE</string>
+    <string name="quick_add_delete">Delete</string>
+    <string name="quick_add_error_amount">Please enter an amount greater than 0.</string>
+    <string name="quick_add_error_transfer_wallet">Please choose two different wallets for transfer.</string>
+    <string name="quick_add_error_category">Please choose a category.</string>
+    <string name="quick_add_saved_snackbar">Transaction saved</string>
+    <string name="quick_add_updated_snackbar">Transaction updated</string>
+    <string name="quick_add_calc_clear_cd">Clear calculator</string>
+    <string name="quick_add_calc_backspace_cd">Backspace</string>
+    <string name="quick_add_calc_equals_cd">Evaluate expression</string>
 
-    <!-- History / Reports / Settings Phase 1 Shells -->
+    <!-- Common Actions -->
+    <string name="action_undo">Undo</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">OK</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_all">All</string>
+
+    <!-- History Screen -->
     <string name="history_title">Transaction History</string>
-    <string name="history_empty_title">Your ledger is ready</string>
-    <string name="history_empty_subtitle">Search, filter chips, daily grouped transactions, and swipe-to-delete will arrive in Phase 2.</string>
+    <string name="history_prev_period_cd">Previous period</string>
+    <string name="history_next_period_cd">Next period</string>
+    <string name="history_search_hint">Search notes, categories, or amounts…</string>
+    <string name="history_search_clear_cd">Clear search</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_filter_wallet">Wallet</string>
+    <string name="history_filter_category">Category</string>
+    <string name="history_filter_clear">Reset</string>
+    <string name="history_deleted_snackbar">Transaction deleted</string>
+    <string name="history_transfer_label">%1$s → %2$s</string>
+    <string name="history_empty_title">No transactions in this period</string>
+    <string name="history_empty_subtitle">Tap the + button below to record a new transaction.</string>
+    <string name="history_empty_filtered_title">No matching transactions</string>
+    <string name="history_empty_filtered_subtitle">Try adjusting your search query or clearing active filters.</string>
+    <string name="history_swipe_delete_cd">Delete transaction</string>
 
+    <!-- Reports & Settings -->
     <string name="reports_title">Reports &amp; Insights</string>
     <string name="reports_empty_title">Analytics engine ready for data</string>
     <string name="reports_empty_subtitle">Financial Health Score, 50/30/20 breakdown, custom Canvas charts, and anomaly alerts will arrive in Phase 3 &amp; 4.</string>

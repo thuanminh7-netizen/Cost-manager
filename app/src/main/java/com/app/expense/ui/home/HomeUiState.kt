@@ -1,7 +1,13 @@
 package com.app.expense.ui.home
 
 import androidx.compose.runtime.Immutable
+import com.app.expense.domain.model.BillingCycleCalculator
+import com.app.expense.domain.model.BillingCycleRange
+import com.app.expense.domain.model.Category
 import com.app.expense.domain.model.CurrencyCatalog
+import com.app.expense.domain.model.QuickPresetWithDetails
+import com.app.expense.domain.model.Transaction
+import com.app.expense.domain.model.TransactionWithDetails
 import com.app.expense.domain.model.WalletWithBalance
 
 @Immutable
@@ -11,6 +17,20 @@ data class HomeUiState(
     val periodExpense: Long = 0L,
     val currencyCode: String = CurrencyCatalog.VND.code,
     val cycleStartDay: Int = 1,
+    val currentCycle: BillingCycleRange = BillingCycleCalculator.forDate(),
     val isPrivacyModeEnabled: Boolean = false,
+    val showDriveBackupBanner: Boolean = false,
     val wallets: List<WalletWithBalance> = emptyList(),
+    val expenseCategories: List<Category> = emptyList(),
+    val presets: List<QuickPresetWithDetails> = emptyList(),
+    val recentTransactions: List<TransactionWithDetails> = emptyList(),
 )
+
+sealed interface HomeEvent {
+    data class PresetRecorded(
+        val label: String,
+        val amountMinorUnits: Long,
+        val currencyCode: String,
+        val transaction: Transaction,
+    ) : HomeEvent
+}

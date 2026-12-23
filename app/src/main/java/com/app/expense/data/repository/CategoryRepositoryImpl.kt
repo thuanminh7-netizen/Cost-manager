@@ -22,6 +22,9 @@ class CategoryRepositoryImpl @Inject constructor(
     override fun observeActiveCategoriesByType(type: CategoryType): Flow<List<Category>> =
         categoryDao.observeActiveByType(type).map { list -> list.map { it.toDomain() } }
 
+    override fun observeActiveCategoriesByUsage(type: CategoryType): Flow<List<Category>> =
+        categoryDao.observeActiveByTypeOrderedByUsage(type).map { list -> list.map { it.toDomain() } }
+
     override suspend fun getCategoryById(id: Long): Category? =
         categoryDao.getById(id)?.toDomain()
 

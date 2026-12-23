@@ -1,44 +1,35 @@
 package com.app.expense.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.app.expense.R
-import com.app.expense.ui.components.EmptyState
+import com.app.expense.ui.components.QuickAddBottomSheet
 import com.app.expense.ui.history.HistoryScreen
 import com.app.expense.ui.home.HomeScreen
 import com.app.expense.ui.onboarding.OnboardingScreen
 import com.app.expense.ui.reports.ReportsScreen
 import com.app.expense.ui.settings.SettingsScreen
-import com.app.expense.ui.theme.AppSpacing
+import kotlinx.coroutines.launch
 
 private object RootRoute {
     const val ONBOARDING = "onboarding"
@@ -78,29 +69,66 @@ fun AppNavGraph(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MainNavigationShell() {
+private fun MainNavigationShell(
+    shellViewModel: MainShellViewModel = hiltViewModel(),
+) {
     val tabNavController = rememberNavController()
     val backStackEntry by tabNavController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    var showQuickAddSheet by rememberSaveable { mutableStateOf(false) }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    var isQuickAddVisible by rememberSaveable { mutableStateOf(false) }
+    var editingTransactionId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    fun navigateToTab(tab: BottomNavTab) {
+        tabNavController.navigate(tab.route) {
+            popUpTo(tabNavController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    fun showUndoSnackbar(message: String, onUndo: () -> Unit) {
+        coroutineScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = context.getString(R.string.action_undo),
+                duration = SnackbarDuration.Short, // 4 seconds (SPEC.md Section 6.2)
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                onUndo()
+            }
+        }
+    }
+
+    fun showInfoSnackbar(message: String) {
+        coroutineScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(
+                message = message,
+                duration = SnackbarDuration.Short,
+            )
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             BottomNavBar(
                 currentRoute = currentRoute,
-                onSelectTab = { tab ->
-                    tabNavController.navigate(tab.route) {
-                        popUpTo(tabNavController.graph.findStartDestination().id) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                onSelectTab = ::navigateToTab,
+                onQuickAddClick = {
+                    editingTransactionId = null
+                    isQuickAddVisible = true
                 },
-                onQuickAddClick = { showQuickAddSheet = true },
             )
         },
     ) { innerPadding ->
@@ -110,10 +138,25 @@ private fun MainNavigationShell() {
             modifier = Modifier.fillMaxSize(),
         ) {
             composable(BottomNavTab.HOME.route) {
-                HomeScreen(contentPadding = innerPadding)
+                HomeScreen(
+                    contentPadding = innerPadding,
+                    onSeeAllTransactions = { navigateToTab(BottomNavTab.HISTORY) },
+                    onEditTransaction = { txId ->
+                        editingTransactionId = txId
+                        isQuickAddVisible = true
+                    },
+                    onShowUndoSnackbar = ::showUndoSnackbar,
+                )
             }
             composable(BottomNavTab.HISTORY.route) {
-                HistoryScreen(contentPadding = innerPadding)
+                HistoryScreen(
+                    contentPadding = innerPadding,
+                    onEditTransaction = { txId ->
+                        editingTransactionId = txId
+                        isQuickAddVisible = true
+                    },
+                    onShowUndoSnackbar = ::showUndoSnackbar,
+                )
             }
             composable(BottomNavTab.REPORTS.route) {
                 ReportsScreen(contentPadding = innerPadding)
@@ -124,48 +167,31 @@ private fun MainNavigationShell() {
         }
     }
 
-    if (showQuickAddSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { showQuickAddSheet = false },
-            sheetState = sheetState,
-            shape = RoundedCornerShape(
-                topStart = AppSpacing.BottomSheetTopCorner,
-                topEnd = AppSpacing.BottomSheetTopCorner,
-            ),
-            containerColor = MaterialTheme.colorScheme.surface,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = AppSpacing.ScreenHorizontal, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.quick_add_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+    if (isQuickAddVisible) {
+        QuickAddBottomSheet(
+            editingTransactionId = editingTransactionId,
+            onDismiss = {
+                isQuickAddVisible = false
+                editingTransactionId = null
+            },
+            onSaved = { isEdit ->
+                isQuickAddVisible = false
+                editingTransactionId = null
+                val msg = context.getString(
+                    if (isEdit) R.string.quick_add_updated_snackbar else R.string.quick_add_saved_snackbar,
                 )
-
-                EmptyState(
-                    icon = Icons.Rounded.Bolt,
-                    title = stringResource(R.string.quick_add_phase1_placeholder_title),
-                    subtitle = stringResource(R.string.quick_add_phase1_placeholder_body),
-                )
-
-                Button(
-                    onClick = { showQuickAddSheet = false },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                    shape = MaterialTheme.shapes.small,
-                ) {
-                    Text(text = stringResource(R.string.action_close))
+                showInfoSnackbar(msg)
+            },
+            onDeleted = { deletedTx ->
+                isQuickAddVisible = false
+                editingTransactionId = null
+                showUndoSnackbar(context.getString(R.string.history_deleted_snackbar)) {
+                    shellViewModel.restoreTransaction(deletedTx)
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-        }
+            },
+            onVoiceUnavailable = {
+                showInfoSnackbar(context.getString(R.string.quick_add_voice_unavailable))
+            },
+        )
     }
 }

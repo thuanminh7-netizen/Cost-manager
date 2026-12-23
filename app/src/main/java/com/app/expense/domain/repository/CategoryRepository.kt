@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 interface CategoryRepository {
     fun observeActiveCategories(): Flow<List<Category>>
     fun observeActiveCategoriesByType(type: CategoryType): Flow<List<Category>>
+    fun observeActiveCategoriesByUsage(type: CategoryType): Flow<List<Category>>
     suspend fun getCategoryById(id: Long): Category?
     suspend fun getCategoryByNameKey(nameKey: String): Category?
     suspend fun getCategoryCount(): Int

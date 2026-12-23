@@ -85,6 +85,11 @@ fun OnboardingScreen(
     val haptic = LocalHapticFeedback.current
     val defaultCashName = stringResource(R.string.wallet_default_cash)
     val defaultBankName = stringResource(R.string.wallet_default_bank)
+    val starterPresetLabels = com.app.expense.domain.usecase.StarterPresetLabels(
+        coffeeLabel = stringResource(R.string.preset_starter_coffee),
+        breakfastLabel = stringResource(R.string.preset_starter_breakfast),
+        fuelLabel = stringResource(R.string.preset_starter_fuel),
+    )
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -108,6 +113,7 @@ fun OnboardingScreen(
                     viewModel.skipInitialBalances(
                         cashWalletName = defaultCashName,
                         bankWalletName = defaultBankName,
+                        starterPresetLabels = starterPresetLabels,
                     )
                 },
             )
@@ -125,6 +131,7 @@ fun OnboardingScreen(
                     viewModel.finishOnboarding(
                         cashWalletName = defaultCashName,
                         bankWalletName = defaultBankName,
+                        starterPresetLabels = starterPresetLabels,
                     )
                 },
                 onSkipClick = {
@@ -132,6 +139,7 @@ fun OnboardingScreen(
                     viewModel.skipInitialBalances(
                         cashWalletName = defaultCashName,
                         bankWalletName = defaultBankName,
+                        starterPresetLabels = starterPresetLabels,
                     )
                 },
             )

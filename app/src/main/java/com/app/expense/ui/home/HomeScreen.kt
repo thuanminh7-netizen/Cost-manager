@@ -2,6 +2,7 @@ package com.app.expense.ui.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,52 +14,99 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.expense.R
-import com.app.expense.domain.model.WalletType
+import com.app.expense.domain.model.BillingCycleRange
+import com.app.expense.domain.model.Category
+import com.app.expense.domain.model.CurrencyCatalog
+import com.app.expense.domain.model.MoneyFormatter
+import com.app.expense.domain.model.QuickPresetWithDetails
 import com.app.expense.domain.model.WalletWithBalance
 import com.app.expense.ui.components.AppIconMapper
 import com.app.expense.ui.components.EmptyState
 import com.app.expense.ui.components.MoneyText
+import com.app.expense.ui.components.TransactionRowItem
+import com.app.expense.ui.components.localizedName
 import com.app.expense.ui.theme.AppSpacing
 import com.app.expense.ui.theme.AppTheme
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+
+private val ShortDayMonthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
 
 @Composable
 fun HomeScreen(
     contentPadding: PaddingValues,
+    onSeeAllTransactions: () -> Unit,
+    onEditTransaction: (Long) -> Unit,
+    onShowUndoSnackbar: (message: String, onUndo: () -> Unit) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    var showAddPresetDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is HomeEvent.PresetRecorded -> {
+                    val formatted = MoneyFormatter.format(event.amountMinorUnits, event.currencyCode)
+                    val msg = context.getString(R.string.home_preset_recorded, event.label, formatted)
+                    onShowUndoSnackbar(msg) {
+                        viewModel.undoPresetTransaction(event.transaction.id)
+                    }
+                }
+            }
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -66,12 +114,13 @@ fun HomeScreen(
             start = AppSpacing.ScreenHorizontal,
             end = AppSpacing.ScreenHorizontal,
             top = contentPadding.calculateTopPadding() + 12.dp,
-            bottom = contentPadding.calculateBottomPadding() + 24.dp,
+            bottom = contentPadding.calculateBottomPadding() + 28.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(AppSpacing.CardSpacing),
     ) {
         item(key = "home_header", contentType = "header") {
             HomeHeader(
+                cycle = uiState.currentCycle,
                 cycleStartDay = uiState.cycleStartDay,
                 isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
                 onTogglePrivacy = {
@@ -91,59 +140,189 @@ fun HomeScreen(
             )
         }
 
-        if (uiState.wallets.isNotEmpty()) {
-            item(key = "wallets_section_header", contentType = "section_header") {
-                Spacer(modifier = Modifier.height(4.dp))
+        if (uiState.showDriveBackupBanner) {
+            item(key = "drive_backup_banner", contentType = "banner") {
+                DriveBackupInviteBanner(
+                    onDismiss = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.dismissDriveBackupBanner()
+                    },
+                )
+            }
+        }
+
+        // Quick Presets Row (1-tap recording + 4-second Undo)
+        item(key = "quick_presets_section", contentType = "presets_row") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = stringResource(R.string.home_wallets_section_title),
+                    text = stringResource(R.string.home_presets_section_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-            }
 
-            items(
-                items = uiState.wallets,
-                key = { it.wallet.id },
-                contentType = { "wallet_item" },
-            ) { walletItem ->
-                WalletBalanceRowCard(
-                    item = walletItem,
-                    isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
-                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(
+                        items = uiState.presets,
+                        key = { "preset_${it.preset.id}" },
+                        contentType = { "preset_chip" },
+                    ) { presetItem ->
+                        QuickPresetChipCard(
+                            item = presetItem,
+                            currencyCode = uiState.currencyCode,
+                            isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.triggerPreset(presetItem.preset)
+                            },
+                        )
+                    }
+
+                    item(key = "preset_add_chip", contentType = "add_preset_chip") {
+                        Surface(
+                            onClick = { showAddPresetDialog = true },
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.home_preset_add),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
+        // Compact Wallets Row
+        if (uiState.wallets.isNotEmpty()) {
+            item(key = "wallets_strip_section", contentType = "wallets_strip") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.home_wallets_section_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        items(
+                            items = uiState.wallets,
+                            key = { "wallet_${it.wallet.id}" },
+                            contentType = { "wallet_chip" },
+                        ) { walletItem ->
+                            CompactWalletCard(
+                                item = walletItem,
+                                isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Recent Transactions Header + "See all"
         item(key = "recent_section_header", contentType = "section_header") {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.home_recent_section_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.home_recent_section_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                if (uiState.recentTransactions.isNotEmpty()) {
+                    TextButton(onClick = onSeeAllTransactions) {
+                        Text(text = stringResource(R.string.home_see_all))
+                    }
+                }
+            }
         }
 
-        item(key = "recent_empty_state", contentType = "empty_state") {
-            Card(
-                shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                EmptyState(
-                    icon = Icons.AutoMirrored.Rounded.ReceiptLong,
-                    title = stringResource(R.string.home_empty_transactions_title),
-                    subtitle = stringResource(R.string.home_empty_transactions_subtitle),
+        if (uiState.recentTransactions.isEmpty()) {
+            item(key = "recent_empty_state", contentType = "empty_state") {
+                Card(
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    EmptyState(
+                        icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                        title = stringResource(R.string.home_empty_transactions_title),
+                        subtitle = stringResource(R.string.home_empty_transactions_subtitle),
+                    )
+                }
+            }
+        } else {
+            items(
+                items = uiState.recentTransactions,
+                key = { "recent_tx_${it.transaction.id}" },
+                contentType = { "recent_transaction" },
+            ) { details ->
+                TransactionRowItem(
+                    details = details,
+                    currencyCode = uiState.currencyCode,
+                    isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
+                    showDateInSubtitle = true,
+                    onClick = { onEditTransaction(details.transaction.id) },
                 )
             }
         }
+    }
+
+    if (showAddPresetDialog && uiState.expenseCategories.isNotEmpty()) {
+        AddQuickPresetDialog(
+            currencyCode = uiState.currencyCode,
+            categories = uiState.expenseCategories,
+            onDismiss = { showAddPresetDialog = false },
+            onSave = { label, amountMinor, categoryId ->
+                viewModel.createQuickPreset(label, amountMinor, categoryId)
+                showAddPresetDialog = false
+            },
+        )
     }
 }
 
 @Composable
 private fun HomeHeader(
+    cycle: BillingCycleRange,
     cycleStartDay: Int,
     isPrivacyModeEnabled: Boolean,
     onTogglePrivacy: () -> Unit,
 ) {
+    val locale = Locale.getDefault()
+    val cycleTitle = if (cycleStartDay == 1) {
+        val monthDisplay = if (locale.language.equals("vi", ignoreCase = true)) {
+            cycle.anchorMonth.monthValue.toString()
+        } else {
+            cycle.anchorMonth.month.getDisplayName(TextStyle.FULL, locale)
+        }
+        stringResource(R.string.home_cycle_month_label, monthDisplay, cycle.anchorMonth.year)
+    } else {
+        stringResource(
+            R.string.home_cycle_range_label,
+            cycle.startDate.format(ShortDayMonthFormatter),
+            cycle.endDate.format(ShortDayMonthFormatter),
+        )
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -151,7 +330,7 @@ private fun HomeHeader(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = stringResource(R.string.app_name),
+                text = cycleTitle,
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground,
             )
@@ -291,34 +470,129 @@ private fun SummaryMiniTile(
 }
 
 @Composable
-private fun WalletBalanceRowCard(
+private fun DriveBackupInviteBanner(
+    onDismiss: () -> Unit,
+) {
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.CloudUpload,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.home_drive_banner_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Text(
+                    text = stringResource(R.string.home_drive_banner_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                )
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.home_drive_banner_dismiss_cd),
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickPresetChipCard(
+    item: QuickPresetWithDetails,
+    currencyCode: String,
+    isPrivacyModeEnabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val accent = AppIconMapper.parseHexColor(
+        hex = item.category?.colorHex ?: "#0F766E",
+        fallback = MaterialTheme.colorScheme.primary,
+    )
+
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = AppIconMapper.iconFor(item.category?.iconName ?: "category"),
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Column {
+                Text(
+                    text = item.preset.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+                MoneyText(
+                    amountMinorUnits = item.preset.amount,
+                    currencyCode = item.wallet?.currencyCode ?: currencyCode,
+                    isHidden = isPrivacyModeEnabled,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactWalletCard(
     item: WalletWithBalance,
     isPrivacyModeEnabled: Boolean,
 ) {
     val accent = AppIconMapper.parseHexColor(item.wallet.colorHex)
-    val walletTypeLabel = when (item.wallet.type) {
-        WalletType.CASH -> stringResource(R.string.wallet_type_cash)
-        WalletType.BANK -> stringResource(R.string.wallet_type_bank)
-        WalletType.E_WALLET -> stringResource(R.string.wallet_type_e_wallet)
-        WalletType.CREDIT_CARD -> stringResource(R.string.wallet_type_credit_card)
-        WalletType.SAVINGS -> stringResource(R.string.wallet_type_savings)
-    }
 
     Card(
+        modifier = Modifier.widthIn(min = 156.dp),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(AppSpacing.CardPadding),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(34.dp)
                     .clip(CircleShape)
                     .background(accent.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
@@ -327,30 +601,107 @@ private fun WalletBalanceRowCard(
                     imageVector = AppIconMapper.iconFor(item.wallet.iconName),
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             }
-
-            Column(modifier = Modifier.weight(1f)) {
+            Column {
                 Text(
                     text = item.wallet.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                MoneyText(
+                    amountMinorUnits = item.currentBalance,
+                    currencyCode = item.wallet.currencyCode,
+                    isHidden = isPrivacyModeEnabled,
+                    style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Text(
-                    text = walletTypeLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
-
-            MoneyText(
-                amountMinorUnits = item.currentBalance,
-                currencyCode = item.wallet.currencyCode,
-                isHidden = isPrivacyModeEnabled,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
         }
     }
+}
+
+@Composable
+private fun AddQuickPresetDialog(
+    currencyCode: String,
+    categories: List<Category>,
+    onDismiss: () -> Unit,
+    onSave: (label: String, amountMinorUnits: Long, categoryId: Long) -> Unit,
+) {
+    val currency = CurrencyCatalog.byCode(currencyCode)
+    var label by remember { mutableStateOf("") }
+    var amountInput by remember { mutableStateOf("") }
+    var selectedCategoryId by remember { mutableStateOf(categories.first().id) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.preset_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = label,
+                    onValueChange = { label = it },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.small,
+                    label = { Text(stringResource(R.string.preset_dialog_label)) },
+                    placeholder = { Text(stringResource(R.string.preset_dialog_label_hint)) },
+                )
+
+                OutlinedTextField(
+                    value = amountInput,
+                    onValueChange = { raw ->
+                        amountInput = raw.filter { it.isDigit() || it == '.' || it == ',' }.take(15)
+                    },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.small,
+                    label = { Text(stringResource(R.string.preset_dialog_amount, currency.code)) },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = if (currency.fractionDigits == 0) {
+                            KeyboardType.Number
+                        } else {
+                            KeyboardType.Decimal
+                        },
+                    ),
+                )
+
+                Text(
+                    text = stringResource(R.string.preset_dialog_category),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(
+                        items = categories,
+                        key = { "dlg_cat_${it.id}" },
+                        contentType = { "dlg_cat" },
+                    ) { category ->
+                        FilterChip(
+                            selected = category.id == selectedCategoryId,
+                            onClick = { selectedCategoryId = category.id },
+                            shape = MaterialTheme.shapes.small,
+                            label = { Text(category.localizedName(), maxLines = 1) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val parsedAmount = MoneyFormatter.parseToMinorUnits(amountInput, currencyCode)
+            TextButton(
+                enabled = label.trim().isNotEmpty() && parsedAmount > 0L,
+                onClick = { onSave(label.trim(), parsedAmount, selectedCategoryId) },
+            ) {
+                Text(stringResource(R.string.preset_dialog_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
 }

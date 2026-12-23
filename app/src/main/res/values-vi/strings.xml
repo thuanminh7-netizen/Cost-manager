@@ -85,27 +85,95 @@
     <string name="cat_selling">Bán đồ</string>
     <string name="cat_income_other">Khác</string>
 
-    <!-- Home Screen (Phase 1 Foundation) -->
+    <!-- Home Screen -->
     <string name="home_total_balance">Tổng số dư</string>
     <string name="home_cycle_subtitle">Kỳ chi tiêu bắt đầu ngày %1$d</string>
+    <string name="home_cycle_month_label">Tháng %1$s/%2$d</string>
+    <string name="home_cycle_range_label">%1$s – %2$s</string>
     <string name="home_privacy_toggle_cd">Ẩn hoặc hiện số tiền</string>
     <string name="home_income_label">Thu nhập</string>
     <string name="home_expense_label">Chi tiêu</string>
     <string name="home_wallets_section_title">Các ví của bạn</string>
+    <string name="home_presets_section_title">Nhập nhanh 1 chạm</string>
+    <string name="home_preset_add">Thêm mẫu</string>
+    <string name="home_preset_recorded">Đã lưu: %1$s (%2$s)</string>
     <string name="home_recent_section_title">Giao dịch gần đây</string>
+    <string name="home_see_all">Xem tất cả</string>
     <string name="home_empty_transactions_title">Chưa có giao dịch nào</string>
-    <string name="home_empty_transactions_subtitle">Chạm nút + bên dưới để ghi nhận khoản thu hoặc chi đầu tiên.</string>
+    <string name="home_empty_transactions_subtitle">Chạm nút + bên dưới hoặc bấm mẫu 1 chạm để ghi nhận giao dịch đầu tiên.</string>
+    <string name="home_drive_banner_title">An tâm giữ dữ liệu của bạn</string>
+    <string name="home_drive_banner_body">Bạn đã ghi nhận từ 3 giao dịch. Bạn có thể bật tự động sao lưu Google Drive trong phần Cài đặt.</string>
+    <string name="home_drive_banner_dismiss_cd">Đóng thông báo sao lưu</string>
 
-    <!-- Quick-Add Sheet Preview (Phase 1 Shell) -->
+    <!-- Starter Presets -->
+    <string name="preset_starter_coffee">Cafe</string>
+    <string name="preset_starter_breakfast">Ăn sáng</string>
+    <string name="preset_starter_fuel">Đổ xăng</string>
+
+    <!-- Add Preset Dialog -->
+    <string name="preset_dialog_title">Tạo mẫu nhập nhanh</string>
+    <string name="preset_dialog_label">Tên mẫu</string>
+    <string name="preset_dialog_label_hint">VD: Cafe, Ăn trưa, Đổ xăng</string>
+    <string name="preset_dialog_amount">Số tiền (%1$s)</string>
+    <string name="preset_dialog_category">Danh mục</string>
+    <string name="preset_dialog_save">Lưu mẫu</string>
+
+    <!-- Quick-Add Sheet -->
     <string name="quick_add_title">Thêm nhanh giao dịch</string>
-    <string name="quick_add_phase1_placeholder_title">Bộ máy Quick-Add sẽ kích hoạt ở Phase 2</string>
-    <string name="quick_add_phase1_placeholder_body">Nhập 1 dòng tự nhiên, nhận diện giọng nói, gợi ý danh mục thông minh và bàn phím tích hợp máy tính sẽ được triển khai ở Phase 2.</string>
+    <string name="quick_add_edit_title">Chỉnh sửa giao dịch</string>
+    <string name="quick_add_type_expense">Chi tiêu</string>
+    <string name="quick_add_type_income">Thu nhập</string>
+    <string name="quick_add_type_transfer">Chuyển ví</string>
+    <string name="quick_add_smart_hint">VD: "bún bò 45k", "tiền nhà 3tr5", "ăn sáng 40+15"</string>
+    <string name="quick_add_voice_cd">Nhập bằng giọng nói</string>
+    <string name="quick_add_voice_prompt">Nói khoản chi của bạn, VD: cafe 35k</string>
+    <string name="quick_add_voice_unavailable">Thiết bị chưa hỗ trợ nhận diện giọng nói.</string>
+    <string name="quick_add_multiply_1000_chip">×1.000 (%1$s)</string>
+    <string name="quick_add_from_wallet">Từ ví</string>
+    <string name="quick_add_to_wallet">Đến ví</string>
+    <string name="quick_add_select_wallet">Chọn ví</string>
+    <string name="quick_add_select_date">Chọn ngày</string>
+    <string name="quick_add_today">Hôm nay</string>
+    <string name="quick_add_yesterday">Hôm qua</string>
+    <string name="quick_add_note_placeholder">Ghi chú</string>
+    <string name="quick_add_save">LƯU</string>
+    <string name="quick_add_update">CẬP NHẬT</string>
+    <string name="quick_add_delete">Xóa</string>
+    <string name="quick_add_error_amount">Vui lòng nhập số tiền lớn hơn 0.</string>
+    <string name="quick_add_error_transfer_wallet">Vui lòng chọn 2 ví khác nhau khi chuyển tiền.</string>
+    <string name="quick_add_error_category">Vui lòng chọn danh mục.</string>
+    <string name="quick_add_saved_snackbar">Đã lưu giao dịch</string>
+    <string name="quick_add_updated_snackbar">Đã cập nhật giao dịch</string>
+    <string name="quick_add_calc_clear_cd">Xóa phép tính</string>
+    <string name="quick_add_calc_backspace_cd">Xóa một ký tự</string>
+    <string name="quick_add_calc_equals_cd">Tính kết quả</string>
 
-    <!-- History / Reports / Settings Phase 1 Shells -->
+    <!-- Common Actions -->
+    <string name="action_undo">Hoàn tác</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_confirm">Xác nhận</string>
+    <string name="action_clear">Xóa</string>
+    <string name="action_all">Tất cả</string>
+
+    <!-- History Screen -->
     <string name="history_title">Sổ giao dịch</string>
-    <string name="history_empty_title">Sổ giao dịch đã sẵn sàng</string>
-    <string name="history_empty_subtitle">Tìm kiếm tức thì, bộ lọc chip, danh sách gom theo ngày và vuốt để xóa sẽ được hoàn thiện ở Phase 2.</string>
+    <string name="history_prev_period_cd">Kỳ trước</string>
+    <string name="history_next_period_cd">Kỳ sau</string>
+    <string name="history_search_hint">Tìm ghi chú, danh mục hoặc số tiền…</string>
+    <string name="history_search_clear_cd">Xóa từ khóa tìm kiếm</string>
+    <string name="history_filter_all">Tất cả</string>
+    <string name="history_filter_wallet">Ví</string>
+    <string name="history_filter_category">Danh mục</string>
+    <string name="history_filter_clear">Đặt lại</string>
+    <string name="history_deleted_snackbar">Đã xóa giao dịch</string>
+    <string name="history_transfer_label">%1$s → %2$s</string>
+    <string name="history_empty_title">Chưa có giao dịch trong kỳ này</string>
+    <string name="history_empty_subtitle">Chạm nút + bên dưới để ghi nhận giao dịch mới.</string>
+    <string name="history_empty_filtered_title">Không tìm thấy giao dịch phù hợp</string>
+    <string name="history_empty_filtered_subtitle">Thử đổi từ khóa tìm kiếm hoặc bỏ bớt bộ lọc đang chọn.</string>
+    <string name="history_swipe_delete_cd">Xóa giao dịch</string>
 
+    <!-- Reports & Settings -->
     <string name="reports_title">Báo cáo &amp; Đánh giá</string>
     <string name="reports_empty_title">Hệ thống phân tích đã sẵn sàng</string>
     <string name="reports_empty_subtitle">Điểm sức khỏe tài chính, phân bổ 50/30/20, biểu đồ Canvas và cảnh báo bất thường sẽ được triển khai ở Phase 3 &amp; 4.</string>

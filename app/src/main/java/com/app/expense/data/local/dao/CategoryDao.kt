@@ -24,6 +24,18 @@ interface CategoryDao {
     )
     fun observeActiveByType(type: CategoryType): Flow<List<CategoryEntity>>
 
+    @Query(
+        """
+        SELECT c.*
+        FROM categories c
+        LEFT JOIN transactions t ON t.category_id = c.id
+        WHERE c.is_archived = 0 AND c.type = :type
+        GROUP BY c.id
+        ORDER BY COUNT(t.id) DESC, COALESCE(MAX(t.timestamp), 0) DESC, c.sort_order ASC, c.id ASC
+        """,
+    )
+    fun observeActiveByTypeOrderedByUsage(type: CategoryType): Flow<List<CategoryEntity>>
+
     @Query("SELECT * FROM categories WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): CategoryEntity?
 
