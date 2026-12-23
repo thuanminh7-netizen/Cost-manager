@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -37,12 +38,14 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -96,12 +99,14 @@ private val ChipDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("
 
 /**
  * Under-3-second Quick-Add ModalBottomSheet (SPEC.md Section 6.2).
- * Supports both creating new transactions and editing existing transactions.
+ * Supports 1-line smart input, Voice input, on-device Receipt Image OCR,
+ * usage-sorted Category Grid, and the built-in Calculator Numpad.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickAddBottomSheet(
     editingTransactionId: Long?,
+    autoLaunchReceiptPicker: Boolean = false,
     onDismiss: () -> Unit,
     onSaved: (isEdit: Boolean) -> Unit,
     onDeleted: (Transaction) -> Unit,
@@ -117,11 +122,27 @@ fun QuickAddBottomSheet(
     var showDatePicker by remember { mutableStateOf(false) }
     var showNoteDialog by remember { mutableStateOf(false) }
 
+    val receiptPhotoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.scanReceiptImage(uri)
+        }
+    }
+
     LaunchedEffect(editingTransactionId) {
         if (editingTransactionId != null) {
             viewModel.prepareForEdit(editingTransactionId)
         } else {
             viewModel.prepareForCreate()
+        }
+    }
+
+    LaunchedEffect(autoLaunchReceiptPicker) {
+        if (autoLaunchReceiptPicker && editingTransactionId == null) {
+            receiptPhotoPickerLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+            )
         }
     }
 
@@ -232,7 +253,7 @@ fun QuickAddBottomSheet(
                 }
             }
 
-            // Smart 1-Line Input Bar + Voice Mic Button
+            // Smart 1-Line Input Bar + Receipt Image OCR Button + Voice Mic Button
             OutlinedTextField(
                 value = uiState.smartInput,
                 onValueChange = viewModel::onSmartInputChange,
@@ -258,13 +279,33 @@ fun QuickAddBottomSheet(
                 trailingIcon = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (uiState.smartInput.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.onSmartInputChange("") }) {
+                            IconButton(
+                                onClick = { viewModel.onSmartInputChange("") },
+                                modifier = Modifier.size(36.dp),
+                            ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
                                     contentDescription = stringResource(R.string.action_clear),
                                     modifier = Modifier.size(18.dp),
                                 )
                             }
+                        }
+                        IconButton(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                receiptPhotoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                                )
+                            },
+                            enabled = !uiState.isScanningReceipt,
+                            modifier = Modifier.size(38.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DocumentScanner,
+                                contentDescription = stringResource(R.string.quick_add_scan_receipt_cd),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                         IconButton(
                             onClick = {
@@ -283,16 +324,70 @@ fun QuickAddBottomSheet(
                                     onVoiceUnavailable()
                                 }
                             },
+                            modifier = Modifier.size(38.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Mic,
                                 contentDescription = stringResource(R.string.quick_add_voice_cd),
                                 tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
                 },
             )
+
+            // On-device Receipt OCR Progress / Result Banner
+            AnimatedVisibility(visible = uiState.isScanningReceipt || uiState.receiptScanStatus != ReceiptScanStatus.NONE) {
+                val extendedColors = AppTheme.extendedColors
+                val (bgColor, textColor, statusText) = when {
+                    uiState.isScanningReceipt -> Triple(
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        MaterialTheme.colorScheme.onPrimaryContainer,
+                        stringResource(R.string.quick_add_scanning_receipt),
+                    )
+                    uiState.receiptScanStatus == ReceiptScanStatus.SUCCESS -> Triple(
+                        extendedColors.incomeContainer.copy(alpha = 0.55f),
+                        extendedColors.incomeGreen,
+                        stringResource(R.string.quick_add_receipt_parsed),
+                    )
+                    uiState.receiptScanStatus == ReceiptScanStatus.PARTIAL_NO_AMOUNT -> Triple(
+                        extendedColors.warningContainer.copy(alpha = 0.55f),
+                        extendedColors.warningAmber,
+                        stringResource(R.string.quick_add_receipt_partial),
+                    )
+                    else -> Triple(
+                        extendedColors.expenseContainer.copy(alpha = 0.55f),
+                        extendedColors.expenseRed,
+                        stringResource(R.string.quick_add_receipt_error),
+                    )
+                }
+
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = bgColor,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (uiState.isScanningReceipt) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = textColor,
+                        )
+                    }
+                }
+            }
 
             // Prominent Amount Display + x1.000 Hint Chip + Validation Error
             Row(

@@ -58,6 +58,7 @@ class ReportsViewModel @Inject constructor(
         val periodOffset: Int = 0,
         val categoryType: CategoryType = CategoryType.EXPENSE,
         val selectedSliceCategoryId: Long? = null,
+        val selectedDailyBarIndex: Int = 6,
         val selectedBarIndex: Int = 5,
     )
 
@@ -184,6 +185,25 @@ class ReportsViewModel @Inject constructor(
             }
             .sortedByDescending { it.amount }
 
+        // 5b. Daily Spending (Last 7 Days up to cycle end or today)
+        val anchorEndDate = if (today.isBefore(activeCycle.endDate)) today else activeCycle.endDate
+        val expenseByDay = windowTxs
+            .filter { it.type == TransactionType.EXPENSE }
+            .groupBy { BillingCycleCalculator.toLocalDate(it.timestamp) }
+            .mapValues { (_, list) -> list.fold(0L) { acc, tx -> acc + tx.amount } }
+        val dayFmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM")
+        val fullDayFmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
+        val sevenDayBars = (6 downTo 0).map { daysAgo ->
+            val d = anchorEndDate.minusDays(daysAgo.toLong())
+            com.app.expense.ui.components.DailyBarData(
+                dateIso = d.toString(),
+                shortLabel = d.format(dayFmt),
+                fullDateLabel = d.format(fullDayFmt),
+                expense = expenseByDay[d] ?: 0L,
+            )
+        }
+        val sevenDayAverage = sevenDayBars.fold(0L) { acc, b -> acc + b.expense } / 7L
+
         // 6. 6-Cycle Income vs Expense Bar Chart
         val locale = Locale.getDefault()
         val isVi = locale.language.equals("vi", ignoreCase = true)
@@ -255,6 +275,9 @@ class ReportsViewModel @Inject constructor(
             categoryBreakdowns = breakdowns,
             selectedSliceCategoryId = sel.selectedSliceCategoryId
                 ?.takeIf { id -> breakdowns.any { it.category.id == id } },
+            sevenDayBars = sevenDayBars,
+            sevenDayAverage = sevenDayAverage,
+            selectedDailyBarIndex = sel.selectedDailyBarIndex.coerceIn(0, (sevenDayBars.size - 1).coerceAtLeast(0)),
             sixMonthBars = sixMonthBars,
             selectedBarIndex = sel.selectedBarIndex.coerceIn(0, (sixMonthBars.size - 1).coerceAtLeast(0)),
             budgetProgressList = budgetProgressList,
@@ -292,6 +315,10 @@ class ReportsViewModel @Inject constructor(
             val toggled = if (state.selectedSliceCategoryId == categoryId) null else categoryId
             state.copy(selectedSliceCategoryId = toggled)
         }
+    }
+
+    fun selectDailyBarIndex(index: Int) {
+        selectionState.update { it.copy(selectedDailyBarIndex = index) }
     }
 
     fun selectBarIndex(index: Int) {

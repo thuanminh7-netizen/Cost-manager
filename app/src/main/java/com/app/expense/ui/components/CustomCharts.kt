@@ -361,3 +361,126 @@ fun SixMonthComparisonBarChart(
         }
     }
 }
+
+@Immutable
+data class DailyBarData(
+    val dateIso: String,
+    val shortLabel: String,
+    val fullDateLabel: String,
+    val expense: Long,
+)
+
+/**
+ * Custom Canvas 7-Day Daily Spending Bar Chart with tap-to-inspect and average line.
+ */
+@Composable
+fun SevenDaySpendingBarChart(
+    bars: List<DailyBarData>,
+    averageExpense: Long,
+    selectedIndex: Int,
+    onSelectBar: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptic = LocalHapticFeedback.current
+    val extendedColors = AppTheme.extendedColors
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val maxVal = maxOf(
+        bars.maxOfOrNull { it.expense } ?: 0L,
+        averageExpense,
+    ).coerceAtLeast(1L)
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(148.dp)
+                .pointerInput(bars) {
+                    detectTapGestures { offset ->
+                        if (bars.isEmpty()) return@detectTapGestures
+                        val slotWidth = size.width.toFloat() / bars.size.toFloat()
+                        val idx = (offset.x / slotWidth).toInt().coerceIn(0, bars.lastIndex)
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelectBar(idx)
+                    }
+                },
+        ) {
+            val chartHeight = size.height - 8.dp.toPx()
+            val slotCount = bars.size.coerceAtLeast(1)
+            val slotWidth = size.width / slotCount.toFloat()
+
+            // Base & midpoint gridlines
+            for (step in 0..2) {
+                val y = chartHeight * (step / 2f)
+                drawLine(
+                    color = gridColor.copy(alpha = 0.55f),
+                    start = Offset(0f, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            }
+
+            // Average horizontal reference line
+            if (averageExpense > 0L) {
+                val avgY = chartHeight - ((averageExpense.toDouble() / maxVal.toDouble()) * chartHeight).toFloat()
+                drawLine(
+                    color = primaryColor.copy(alpha = 0.55f),
+                    start = Offset(0f, avgY),
+                    end = Offset(size.width, avgY),
+                    strokeWidth = 1.5.dp.toPx(),
+                )
+            }
+
+            val barWidth = (slotWidth * 0.44f).coerceIn(12.dp.toPx(), 28.dp.toPx())
+            val cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+
+            bars.forEachIndexed { index, item ->
+                val isSelected = index == selectedIndex
+                val centerX = slotWidth * index + slotWidth / 2f
+                val barHeight = ((item.expense.toDouble() / maxVal.toDouble()) * chartHeight)
+                    .toFloat()
+                    .coerceAtLeast(if (item.expense > 0L) 6.dp.toPx() else 2.dp.toPx())
+
+                val barColor = when {
+                    item.expense == 0L -> gridColor.copy(alpha = 0.45f)
+                    isSelected -> extendedColors.expenseRed
+                    else -> primaryColor.copy(alpha = 0.65f)
+                }
+
+                drawRoundRect(
+                    color = barColor,
+                    topLeft = Offset(
+                        x = centerX - barWidth / 2f,
+                        y = chartHeight - barHeight,
+                    ),
+                    size = Size(barWidth, barHeight),
+                    cornerRadius = cornerRadius,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceAround,
+        ) {
+            bars.forEachIndexed { index, item ->
+                val isSelected = index == selectedIndex
+                Text(
+                    text = item.shortLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    ),
+                    color = if (isSelected) {
+                        extendedColors.expenseRed
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}

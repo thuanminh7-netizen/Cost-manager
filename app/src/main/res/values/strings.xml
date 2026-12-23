@@ -173,7 +173,13 @@
     <string name="history_empty_filtered_subtitle">Try adjusting your search query or clearing active filters.</string>
     <string name="history_swipe_delete_cd">Delete transaction</string>
 
-    <!-- Home Safe-to-Spend & Upcoming Bills (Phase 3) -->
+    <!-- Home Daily Spending, Safe-to-Spend & Upcoming Bills -->
+    <string name="home_today_spending_title">Today\'s spending</string>
+    <string name="home_today_tx_count">%1$d transactions today</string>
+    <string name="home_today_no_tx">No expenses recorded today</string>
+    <string name="home_today_income_chip">In: %1$s</string>
+    <string name="home_daily_average_label">Cycle avg: %1$s/day</string>
+    <string name="home_scan_receipt_button">Scan receipt</string>
     <string name="home_safe_to_spend_title">Safe to spend today</string>
     <string name="home_safe_to_spend_per_day">%1$s / day</string>
     <string name="home_safe_to_spend_remaining">%1$s left for %2$d days</string>
@@ -186,6 +192,18 @@
     <string name="home_upcoming_bill_overdue">Overdue</string>
     <string name="home_upcoming_bill_record">Record</string>
     <string name="home_upcoming_bill_recorded">Recorded bill: %1$s</string>
+
+    <!-- Receipt Image OCR (Quick-Add) -->
+    <string name="quick_add_scan_receipt_cd">Scan receipt image</string>
+    <string name="quick_add_scanning_receipt">Reading receipt image on-device…</string>
+    <string name="quick_add_receipt_parsed">Receipt extracted — please review and save</string>
+    <string name="quick_add_receipt_partial">Image scanned, but no total amount was detected. Please enter manually.</string>
+    <string name="quick_add_receipt_error">Could not read receipt image. Please try another clearer photo.</string>
+
+    <!-- Reports Daily 7-Day Chart -->
+    <string name="reports_daily_chart_title">Daily Spending (Last 7 Days)</string>
+    <string name="reports_daily_chart_avg">7-day avg: %1$s/day</string>
+    <string name="reports_daily_chart_selected">%1$s: %2$s</string>
 
     <!-- Reports & Analytics (Phase 3 & 4) -->
     <string name="reports_title">Reports &amp; Insights</string>

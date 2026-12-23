@@ -83,6 +83,7 @@ private fun MainNavigationShell(
 
     var isQuickAddVisible by rememberSaveable { mutableStateOf(false) }
     var editingTransactionId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var autoLaunchReceiptPicker by rememberSaveable { mutableStateOf(false) }
 
     fun navigateToTab(tab: BottomNavTab) {
         tabNavController.navigate(tab.route) {
@@ -127,6 +128,7 @@ private fun MainNavigationShell(
                 onSelectTab = ::navigateToTab,
                 onQuickAddClick = {
                     editingTransactionId = null
+                    autoLaunchReceiptPicker = false
                     isQuickAddVisible = true
                 },
             )
@@ -143,6 +145,12 @@ private fun MainNavigationShell(
                     onSeeAllTransactions = { navigateToTab(BottomNavTab.HISTORY) },
                     onEditTransaction = { txId ->
                         editingTransactionId = txId
+                        autoLaunchReceiptPicker = false
+                        isQuickAddVisible = true
+                    },
+                    onScanReceiptClick = {
+                        editingTransactionId = null
+                        autoLaunchReceiptPicker = true
                         isQuickAddVisible = true
                     },
                     onShowUndoSnackbar = ::showUndoSnackbar,
@@ -153,6 +161,7 @@ private fun MainNavigationShell(
                     contentPadding = innerPadding,
                     onEditTransaction = { txId ->
                         editingTransactionId = txId
+                        autoLaunchReceiptPicker = false
                         isQuickAddVisible = true
                     },
                     onShowUndoSnackbar = ::showUndoSnackbar,
@@ -163,6 +172,7 @@ private fun MainNavigationShell(
                     contentPadding = innerPadding,
                     onEditTransaction = { txId ->
                         editingTransactionId = txId
+                        autoLaunchReceiptPicker = false
                         isQuickAddVisible = true
                     },
                 )
@@ -179,13 +189,16 @@ private fun MainNavigationShell(
     if (isQuickAddVisible) {
         QuickAddBottomSheet(
             editingTransactionId = editingTransactionId,
+            autoLaunchReceiptPicker = autoLaunchReceiptPicker,
             onDismiss = {
                 isQuickAddVisible = false
                 editingTransactionId = null
+                autoLaunchReceiptPicker = false
             },
             onSaved = { isEdit ->
                 isQuickAddVisible = false
                 editingTransactionId = null
+                autoLaunchReceiptPicker = false
                 val msg = context.getString(
                     if (isEdit) R.string.quick_add_updated_snackbar else R.string.quick_add_saved_snackbar,
                 )
@@ -194,6 +207,7 @@ private fun MainNavigationShell(
             onDeleted = { deletedTx ->
                 isQuickAddVisible = false
                 editingTransactionId = null
+                autoLaunchReceiptPicker = false
                 showUndoSnackbar(context.getString(R.string.history_deleted_snackbar)) {
                     shellViewModel.restoreTransaction(deletedTx)
                 }

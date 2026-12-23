@@ -25,8 +25,10 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.EventRepeat
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -90,6 +92,7 @@ fun HomeScreen(
     contentPadding: PaddingValues,
     onSeeAllTransactions: () -> Unit,
     onEditTransaction: (Long) -> Unit,
+    onScanReceiptClick: () -> Unit,
     onShowUndoSnackbar: (message: String, onUndo: () -> Unit) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -147,6 +150,22 @@ fun HomeScreen(
                 periodExpense = uiState.periodExpense,
                 currencyCode = uiState.currencyCode,
                 isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
+            )
+        }
+
+        // Daily Spending Summary Card (always visible: today's total + daily average + Scan Receipt CTA)
+        item(key = "today_spending_card", contentType = "today_spending") {
+            TodaySpendingCard(
+                todayExpense = uiState.todayExpense,
+                todayIncome = uiState.todayIncome,
+                todayTransactionCount = uiState.todayTransactionCount,
+                dailyAverageExpense = uiState.dailyAverageExpense,
+                currencyCode = uiState.currencyCode,
+                isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
+                onScanReceiptClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onScanReceiptClick()
+                },
             )
         }
 
@@ -334,6 +353,132 @@ fun HomeScreen(
                 showAddPresetDialog = false
             },
         )
+    }
+}
+
+@Composable
+private fun TodaySpendingCard(
+    todayExpense: Long,
+    todayIncome: Long,
+    todayTransactionCount: Int,
+    dailyAverageExpense: Long,
+    currencyCode: String,
+    isPrivacyModeEnabled: Boolean,
+    onScanReceiptClick: () -> Unit,
+) {
+    val extendedColors = AppTheme.extendedColors
+    val avgFormatted = if (isPrivacyModeEnabled) {
+        stringResource(R.string.common_masked_amount)
+    } else {
+        MoneyFormatter.format(dailyAverageExpense, currencyCode)
+    }
+
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AppSpacing.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(extendedColors.expenseContainer.copy(alpha = 0.65f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Today,
+                        contentDescription = null,
+                        tint = extendedColors.expenseRed,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_today_spending_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    MoneyText(
+                        amountMinorUnits = todayExpense,
+                        currencyCode = currencyCode,
+                        isHidden = isPrivacyModeEnabled,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = if (todayExpense > 0L) {
+                            extendedColors.expenseRed
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = onScanReceiptClick,
+                    shape = MaterialTheme.shapes.small,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DocumentScanner,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = " ${stringResource(R.string.home_scan_receipt_button)}",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (todayTransactionCount > 0) {
+                        stringResource(R.string.home_today_tx_count, todayTransactionCount)
+                    } else {
+                        stringResource(R.string.home_today_no_tx)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (todayIncome > 0L) {
+                        val incText = if (isPrivacyModeEnabled) {
+                            stringResource(R.string.common_masked_amount)
+                        } else {
+                            MoneyFormatter.format(todayIncome, currencyCode)
+                        }
+                        Text(
+                            text = stringResource(R.string.home_today_income_chip, incText),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = extendedColors.incomeGreen,
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.home_daily_average_label, avgFormatted),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }
 

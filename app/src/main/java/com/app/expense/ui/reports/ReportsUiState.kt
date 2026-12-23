@@ -12,6 +12,7 @@ import com.app.expense.domain.model.Category
 import com.app.expense.domain.model.CategoryType
 import com.app.expense.domain.model.CurrencyCatalog
 import com.app.expense.domain.model.TransactionWithDetails
+import com.app.expense.ui.components.DailyBarData
 import com.app.expense.ui.components.MonthlyBarData
 
 @Immutable
@@ -46,6 +47,9 @@ data class ReportsUiState(
     val breakdownTotal: Long = 0L,
     val categoryBreakdowns: List<CategoryBreakdownItem> = emptyList(),
     val selectedSliceCategoryId: Long? = null,
+    val sevenDayBars: List<DailyBarData> = emptyList(),
+    val sevenDayAverage: Long = 0L,
+    val selectedDailyBarIndex: Int = 6,
     val sixMonthBars: List<MonthlyBarData> = emptyList(),
     val selectedBarIndex: Int = 5,
     val budgetProgressList: List<BudgetProgressItem> = emptyList(),

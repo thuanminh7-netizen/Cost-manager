@@ -83,6 +83,7 @@ import com.app.expense.ui.components.DonutSliceData
 import com.app.expense.ui.components.HealthScoreGauge
 import com.app.expense.ui.components.InteractiveDonutChart
 import com.app.expense.ui.components.MoneyText
+import com.app.expense.ui.components.SevenDaySpendingBarChart
 import com.app.expense.ui.components.SixMonthComparisonBarChart
 import com.app.expense.ui.components.TransactionRowItem
 import com.app.expense.ui.components.localizedName
@@ -245,6 +246,14 @@ fun ReportsScreen(
                     viewModel.selectDonutCategory(catId)
                     detailSheetCategoryId = catId
                 },
+            )
+        }
+
+        // Daily Spending (Last 7 Days) Bar Chart
+        item(key = "seven_day_daily_chart", contentType = "daily_bar_chart") {
+            SevenDayDailyChartCard(
+                uiState = uiState,
+                onSelectBar = viewModel::selectDailyBarIndex,
             )
         }
 
@@ -818,6 +827,79 @@ private fun CategoryDonutSectionCard(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SevenDayDailyChartCard(
+    uiState: ReportsUiState,
+    onSelectBar: (Int) -> Unit,
+) {
+    val extendedColors = AppTheme.extendedColors
+    val selectedDay = uiState.sevenDayBars.getOrNull(uiState.selectedDailyBarIndex)
+    val avgFormatted = if (uiState.isPrivacyModeEnabled) {
+        stringResource(R.string.common_masked_amount)
+    } else {
+        MoneyFormatter.format(uiState.sevenDayAverage, uiState.currencyCode)
+    }
+
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AppSpacing.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.reports_daily_chart_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.reports_daily_chart_avg, avgFormatted),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            if (selectedDay != null) {
+                val amountFormatted = if (uiState.isPrivacyModeEnabled) {
+                    stringResource(R.string.common_masked_amount)
+                } else {
+                    MoneyFormatter.format(selectedDay.expense, uiState.currencyCode)
+                }
+                Text(
+                    text = stringResource(
+                        R.string.reports_daily_chart_selected,
+                        selectedDay.fullDateLabel,
+                        amountFormatted,
+                    ),
+                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                    color = if (selectedDay.expense > 0L) {
+                        extendedColors.expenseRed
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+
+            SevenDaySpendingBarChart(
+                bars = uiState.sevenDayBars,
+                averageExpense = uiState.sevenDayAverage,
+                selectedIndex = uiState.selectedDailyBarIndex,
+                onSelectBar = onSelectBar,
+            )
         }
     }
 }

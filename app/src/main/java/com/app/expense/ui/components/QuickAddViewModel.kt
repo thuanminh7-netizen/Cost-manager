@@ -1,8 +1,10 @@
 package com.app.expense.ui.components
 
+import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.app.expense.data.ocr.ReceiptOcrExtractor
 import com.app.expense.domain.model.Category
 import com.app.expense.domain.model.CategoryType
 import com.app.expense.domain.model.CurrencyCatalog
@@ -14,6 +16,7 @@ import com.app.expense.domain.parser.CalcOperator
 import com.app.expense.domain.parser.CalculatorEngine
 import com.app.expense.domain.parser.CalculatorState
 import com.app.expense.domain.parser.QuickAddParser
+import com.app.expense.domain.parser.ReceiptTextParser
 import com.app.expense.domain.repository.CategoryRepository
 import com.app.expense.domain.repository.KeywordLearningRepository
 import com.app.expense.domain.repository.TransactionRepository
@@ -39,6 +42,13 @@ enum class QuickAddValidationError {
     INVALID_TRANSFER_WALLETS,
 }
 
+enum class ReceiptScanStatus {
+    NONE,
+    SUCCESS,
+    PARTIAL_NO_AMOUNT,
+    ERROR,
+}
+
 @Immutable
 data class QuickAddUiState(
     val editingTransactionId: Long? = null,
@@ -60,6 +70,8 @@ data class QuickAddUiState(
     val parserSuggestedCategoryId: Long? = null,
     val userManuallySelectedCategory: Boolean = false,
     val timestampMillis: Long = System.currentTimeMillis(),
+    val isScanningReceipt: Boolean = false,
+    val receiptScanStatus: ReceiptScanStatus = ReceiptScanStatus.NONE,
     val isSaving: Boolean = false,
     val validationError: QuickAddValidationError? = null,
 ) {
@@ -90,6 +102,8 @@ sealed interface QuickAddEvent {
 @HiltViewModel
 class QuickAddViewModel @Inject constructor(
     private val quickAddParser: QuickAddParser,
+    private val receiptOcrExtractor: ReceiptOcrExtractor,
+    private val receiptTextParser: ReceiptTextParser,
     private val saveTransactionUseCase: SaveTransactionUseCase,
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
     private val walletRepository: WalletRepository,
@@ -176,6 +190,8 @@ class QuickAddViewModel @Inject constructor(
                 parserSuggestedCategoryId = null,
                 userManuallySelectedCategory = false,
                 timestampMillis = System.currentTimeMillis(),
+                isScanningReceipt = false,
+                receiptScanStatus = ReceiptScanStatus.NONE,
                 validationError = null,
             )
         }
@@ -203,8 +219,77 @@ class QuickAddViewModel @Inject constructor(
                     parserSuggestedCategoryId = tx.categoryId,
                     userManuallySelectedCategory = true,
                     timestampMillis = tx.timestamp,
+                    isScanningReceipt = false,
+                    receiptScanStatus = ReceiptScanStatus.NONE,
                     validationError = null,
                 )
+            }
+        }
+    }
+
+    fun scanReceiptImage(imageUri: Uri) {
+        if (_uiState.value.isScanningReceipt) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isScanningReceipt = true,
+                    receiptScanStatus = ReceiptScanStatus.NONE,
+                    validationError = null,
+                )
+            }
+            try {
+                val rawText = receiptOcrExtractor.extractText(imageUri)
+                val state = _uiState.value
+                val allCategories = state.expenseCategories + state.incomeCategories
+                val parsed = receiptTextParser.parse(
+                    rawText = rawText,
+                    currencyCode = state.currencyCode,
+                    categories = allCategories,
+                    learnedKeywords = learnedKeywordsCache,
+                )
+
+                _uiState.update { current ->
+                    val nextCalc = if (parsed.amount != null && parsed.amount > 0L) {
+                        CalculatorEngine.fromMinorUnits(parsed.amount, current.currencyCode)
+                    } else {
+                        current.calculatorState
+                    }
+                    val nextAmount = CalculatorEngine.previewAmount(nextCalc, current.currencyCode)
+                    val defaultCat = when (parsed.type) {
+                        TransactionType.EXPENSE -> current.expenseCategories.firstOrNull()?.id
+                        TransactionType.INCOME -> current.incomeCategories.firstOrNull()?.id
+                        TransactionType.TRANSFER -> null
+                    }
+                    val nextNote = parsed.note.ifBlank { current.note }
+
+                    current.copy(
+                        type = parsed.type,
+                        smartInput = nextNote,
+                        note = nextNote,
+                        calculatorState = nextCalc,
+                        amountMinorUnits = nextAmount,
+                        expressionLabel = "",
+                        suggestMultiply1000 = false,
+                        parserSuggestedCategoryId = parsed.suggestedCategoryId,
+                        selectedCategoryId = parsed.suggestedCategoryId ?: current.selectedCategoryId ?: defaultCat,
+                        userManuallySelectedCategory = false,
+                        timestampMillis = parsed.detectedDateMillis ?: current.timestampMillis,
+                        isScanningReceipt = false,
+                        receiptScanStatus = if (parsed.amount != null && parsed.amount > 0L) {
+                            ReceiptScanStatus.SUCCESS
+                        } else {
+                            ReceiptScanStatus.PARTIAL_NO_AMOUNT
+                        },
+                        validationError = null,
+                    )
+                }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isScanningReceipt = false,
+                        receiptScanStatus = ReceiptScanStatus.ERROR,
+                    )
+                }
             }
         }
     }

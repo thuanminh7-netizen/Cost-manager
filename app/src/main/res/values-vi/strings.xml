@@ -173,7 +173,13 @@
     <string name="history_empty_filtered_subtitle">Thử đổi từ khóa tìm kiếm hoặc bỏ bớt bộ lọc đang chọn.</string>
     <string name="history_swipe_delete_cd">Xóa giao dịch</string>
 
-    <!-- Home Safe-to-Spend & Upcoming Bills (Phase 3) -->
+    <!-- Home Daily Spending, Safe-to-Spend & Upcoming Bills -->
+    <string name="home_today_spending_title">Chi tiêu hôm nay</string>
+    <string name="home_today_tx_count">%1$d giao dịch hôm nay</string>
+    <string name="home_today_no_tx">Hôm nay chưa có khoản chi nào</string>
+    <string name="home_today_income_chip">Thu: %1$s</string>
+    <string name="home_daily_average_label">TB kỳ này: %1$s/ngày</string>
+    <string name="home_scan_receipt_button">Quét ảnh hóa đơn</string>
     <string name="home_safe_to_spend_title">Hạn mức an toàn hôm nay</string>
     <string name="home_safe_to_spend_per_day">%1$s / ngày</string>
     <string name="home_safe_to_spend_remaining">Còn %1$s cho %2$d ngày</string>
@@ -186,6 +192,18 @@
     <string name="home_upcoming_bill_overdue">Đã đến hạn</string>
     <string name="home_upcoming_bill_record">Ghi nhận</string>
     <string name="home_upcoming_bill_recorded">Đã ghi nhận hóa đơn: %1$s</string>
+
+    <!-- Receipt Image OCR (Quick-Add) -->
+    <string name="quick_add_scan_receipt_cd">Chọn ảnh hóa đơn để quét</string>
+    <string name="quick_add_scanning_receipt">Đang đọc thông tin từ ảnh hóa đơn…</string>
+    <string name="quick_add_receipt_parsed">Đã trích xuất hóa đơn — kiểm tra lại và bấm LƯU</string>
+    <string name="quick_add_receipt_partial">Đã đọc ảnh nhưng không thấy rõ tổng tiền. Vui lòng nhập tay.</string>
+    <string name="quick_add_receipt_error">Không thể đọc ảnh hóa đơn. Vui lòng chọn ảnh rõ nét hơn.</string>
+
+    <!-- Reports Daily 7-Day Chart -->
+    <string name="reports_daily_chart_title">Tổng chi tiêu 7 ngày gần nhất</string>
+    <string name="reports_daily_chart_avg">TB 7 ngày: %1$s/ngày</string>
+    <string name="reports_daily_chart_selected">%1$s: %2$s</string>
 
     <!-- Reports & Analytics (Phase 3 & 4) -->
     <string name="reports_title">Báo cáo &amp; Đánh giá</string>

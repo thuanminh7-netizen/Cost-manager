@@ -173,6 +173,25 @@ class HomeViewModel @Inject constructor(
         )
 
         val zone = ZoneId.systemDefault()
+        val todayStartMillis = today.atStartOfDay(zone).toInstant().toEpochMilli()
+        val todayEndMillis = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1L
+        var todayExpense = 0L
+        var todayIncome = 0L
+        var todayTxCount = 0
+        for (tx in cycleCtx.cycleTransactions) {
+            if (tx.timestamp in todayStartMillis..todayEndMillis) {
+                todayTxCount++
+                when (tx.type) {
+                    com.app.expense.domain.model.TransactionType.EXPENSE -> todayExpense += tx.amount
+                    com.app.expense.domain.model.TransactionType.INCOME -> todayIncome += tx.amount
+                    com.app.expense.domain.model.TransactionType.TRANSFER -> Unit
+                }
+            }
+        }
+        val elapsedDays = (ChronoUnit.DAYS.between(cycleCtx.cycle.startDate, today) + 1L)
+            .coerceIn(1L, cycleCtx.cycle.totalDays.toLong())
+        val dailyAverageExpense = cycleCtx.totalExpense / elapsedDays
+
         val upcomingBillItems = upcomingRules
             .filter { !it.autoCreate }
             .map { rule ->
@@ -189,6 +208,10 @@ class HomeViewModel @Inject constructor(
             totalBalance = totalBalance,
             periodIncome = cycleCtx.totalIncome,
             periodExpense = cycleCtx.totalExpense,
+            todayExpense = todayExpense,
+            todayIncome = todayIncome,
+            todayTransactionCount = todayTxCount,
+            dailyAverageExpense = dailyAverageExpense,
             currencyCode = prefs.currencyCode,
             cycleStartDay = prefs.cycleStartDay,
             currentCycle = cycleCtx.cycle,
