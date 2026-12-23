@@ -2,16 +2,13 @@ package com.app.expense.ui.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -28,11 +25,14 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.EventRepeat
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,12 +56,16 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.expense.R
+import com.app.expense.domain.analytics.BurnRateResult
+import com.app.expense.domain.analytics.BurnRateStatus
+import com.app.expense.domain.analytics.SafeToSpendResult
 import com.app.expense.domain.model.BillingCycleRange
 import com.app.expense.domain.model.Category
 import com.app.expense.domain.model.CurrencyCatalog
@@ -101,7 +105,13 @@ fun HomeScreen(
                     val formatted = MoneyFormatter.format(event.amountMinorUnits, event.currencyCode)
                     val msg = context.getString(R.string.home_preset_recorded, event.label, formatted)
                     onShowUndoSnackbar(msg) {
-                        viewModel.undoPresetTransaction(event.transaction.id)
+                        viewModel.undoTransaction(event.transaction.id)
+                    }
+                }
+                is HomeEvent.BillRecorded -> {
+                    val msg = context.getString(R.string.home_upcoming_bill_recorded, event.title)
+                    onShowUndoSnackbar(msg) {
+                        viewModel.undoTransaction(event.transaction.id)
                     }
                 }
             }
@@ -138,6 +148,33 @@ fun HomeScreen(
                 currencyCode = uiState.currencyCode,
                 isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
             )
+        }
+
+        // Safe-to-Spend Card (only shown when budget exists, per SPEC.md Section 6.2)
+        if (uiState.safeToSpend != null) {
+            item(key = "safe_to_spend_card", contentType = "safe_to_spend") {
+                SafeToSpendCard(
+                    safeToSpend = uiState.safeToSpend!!,
+                    burnRate = uiState.burnRate,
+                    currencyCode = uiState.currencyCode,
+                    isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
+                )
+            }
+        }
+
+        // Upcoming Recurring Bills Banner (only when bills due within 3 days, per SPEC.md Section 6.2)
+        if (uiState.upcomingBills.isNotEmpty()) {
+            item(key = "upcoming_bills_banner", contentType = "upcoming_bills") {
+                UpcomingBillsBanner(
+                    bills = uiState.upcomingBills,
+                    currencyCode = uiState.currencyCode,
+                    isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
+                    onRecordBill = { item ->
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        viewModel.recordUpcomingBill(item.rule)
+                    },
+                )
+            }
         }
 
         if (uiState.showDriveBackupBanner) {
@@ -297,6 +334,209 @@ fun HomeScreen(
                 showAddPresetDialog = false
             },
         )
+    }
+}
+
+@Composable
+private fun SafeToSpendCard(
+    safeToSpend: SafeToSpendResult,
+    burnRate: BurnRateResult?,
+    currencyCode: String,
+    isPrivacyModeEnabled: Boolean,
+) {
+    val extendedColors = AppTheme.extendedColors
+    val (statusLabelRes, statusColor, statusBg) = when (burnRate?.status ?: BurnRateStatus.SAFE) {
+        BurnRateStatus.SAFE -> Triple(
+            R.string.home_burn_status_safe,
+            extendedColors.incomeGreen,
+            extendedColors.incomeContainer,
+        )
+        BurnRateStatus.WARNING -> Triple(
+            R.string.home_burn_status_warning,
+            extendedColors.warningAmber,
+            extendedColors.warningContainer,
+        )
+        BurnRateStatus.DANGER -> Triple(
+            R.string.home_burn_status_danger,
+            extendedColors.expenseRed,
+            extendedColors.expenseContainer,
+        )
+    }
+
+    val remainingText = if (isPrivacyModeEnabled) {
+        stringResource(R.string.common_masked_amount)
+    } else {
+        MoneyFormatter.format(safeToSpend.remainingBudget, currencyCode)
+    }
+
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AppSpacing.CardPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(statusBg.copy(alpha = 0.7f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Shield,
+                    contentDescription = null,
+                    tint = statusColor,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_safe_to_spend_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Surface(
+                        color = statusBg.copy(alpha = 0.75f),
+                        shape = RoundedCornerShape(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(statusLabelRes),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = statusColor,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+
+                MoneyText(
+                    amountMinorUnits = safeToSpend.safeToSpendPerDay,
+                    currencyCode = currencyCode,
+                    isHidden = isPrivacyModeEnabled,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+
+                Text(
+                    text = stringResource(
+                        R.string.home_safe_to_spend_remaining,
+                        remainingText,
+                        safeToSpend.remainingDays,
+                    ),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpcomingBillsBanner(
+    bills: List<UpcomingBillItem>,
+    currencyCode: String,
+    isPrivacyModeEnabled: Boolean,
+    onRecordBill: (UpcomingBillItem) -> Unit,
+) {
+    val extendedColors = AppTheme.extendedColors
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = extendedColors.warningContainer.copy(alpha = 0.45f),
+        ),
+        border = BorderStroke(1.dp, extendedColors.warningAmber.copy(alpha = 0.35f)),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.EventRepeat,
+                    contentDescription = null,
+                    tint = extendedColors.warningAmber,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = stringResource(R.string.home_upcoming_bills_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+
+            bills.forEach { bill ->
+                val dueLabel = when {
+                    bill.daysUntilDue < 0 -> stringResource(R.string.home_upcoming_bill_overdue)
+                    bill.daysUntilDue == 0 -> stringResource(R.string.home_upcoming_bill_due_today)
+                    else -> stringResource(R.string.home_upcoming_bill_due_in_days, bill.daysUntilDue)
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = bill.rule.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = dueLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = "•",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            MoneyText(
+                                amountMinorUnits = bill.rule.amount,
+                                currencyCode = currencyCode,
+                                isHidden = isPrivacyModeEnabled,
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+
+                    FilledTonalButton(
+                        onClick = { onRecordBill(bill) },
+                        shape = MaterialTheme.shapes.small,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_upcoming_bill_record),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -159,10 +159,19 @@ private fun MainNavigationShell(
                 )
             }
             composable(BottomNavTab.REPORTS.route) {
-                ReportsScreen(contentPadding = innerPadding)
+                ReportsScreen(
+                    contentPadding = innerPadding,
+                    onEditTransaction = { txId ->
+                        editingTransactionId = txId
+                        isQuickAddVisible = true
+                    },
+                )
             }
             composable(BottomNavTab.SETTINGS.route) {
-                SettingsScreen(contentPadding = innerPadding)
+                SettingsScreen(
+                    contentPadding = innerPadding,
+                    onShowMessage = ::showInfoSnackbar,
+                )
             }
         }
     }

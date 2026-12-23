@@ -173,20 +173,163 @@
     <string name="history_empty_filtered_subtitle">Try adjusting your search query or clearing active filters.</string>
     <string name="history_swipe_delete_cd">Delete transaction</string>
 
-    <!-- Reports & Settings -->
-    <string name="reports_title">Reports &amp; Insights</string>
-    <string name="reports_empty_title">Analytics engine ready for data</string>
-    <string name="reports_empty_subtitle">Financial Health Score, 50/30/20 breakdown, custom Canvas charts, and anomaly alerts will arrive in Phase 3 &amp; 4.</string>
+    <!-- Home Safe-to-Spend & Upcoming Bills (Phase 3) -->
+    <string name="home_safe_to_spend_title">Safe to spend today</string>
+    <string name="home_safe_to_spend_per_day">%1$s / day</string>
+    <string name="home_safe_to_spend_remaining">%1$s left for %2$d days</string>
+    <string name="home_burn_status_safe">On track</string>
+    <string name="home_burn_status_warning">Slightly fast</string>
+    <string name="home_burn_status_danger">Overspending pace</string>
+    <string name="home_upcoming_bills_title">Upcoming recurring bills</string>
+    <string name="home_upcoming_bill_due_today">Due today</string>
+    <string name="home_upcoming_bill_due_in_days">Due in %1$d days</string>
+    <string name="home_upcoming_bill_overdue">Overdue</string>
+    <string name="home_upcoming_bill_record">Record</string>
+    <string name="home_upcoming_bill_recorded">Recorded bill: %1$s</string>
 
-    <string name="settings_title">Settings</string>
+    <!-- Reports & Analytics (Phase 3 & 4) -->
+    <string name="reports_title">Reports &amp; Insights</string>
+    <string name="reports_health_score_title">Financial Health Score</string>
+    <string name="reports_health_score_out_of">/ 100</string>
+    <string name="reports_score_savings">Savings %1$d/40</string>
+    <string name="reports_score_budget">Budgets %1$d/35</string>
+    <string name="reports_score_balance">50/30/20 %1$d/25</string>
+    <string name="reports_bucket_need">Need %1$d%%</string>
+    <string name="reports_bucket_want">Want %1$d%%</string>
+    <string name="reports_bucket_saving">Saving %1$d%%</string>
+
+    <!-- Health Score Offline Insights -->
+    <string name="insight_no_income">Record your income to calculate your savings rate accurately.</string>
+    <string name="insight_strong_savings">Great discipline! You are saving %1$d%% of your income this cycle.</string>
+    <string name="insight_moderate_savings">You saved %1$d%% of income so far. Aim for 20%% to maximize your score.</string>
+    <string name="insight_overspending_income">Expenses currently exceed income this cycle. Review discretionary spending.</string>
+    <string name="insight_suggest_budget">Set a monthly budget to unlock daily Safe-to-Spend tracking and higher score.</string>
+    <string name="insight_strong_budget">All active budgets are currently within their limits.</string>
+    <string name="insight_over_budget">%1$d budget limit(s) exceeded this cycle.</string>
+    <string name="insight_want_high">Wants represent %1$d%% (above 30%% target). Watch non-essential spending.</string>
+    <string name="insight_balanced_503020">Your spending aligns well with the 50/30/20 financial balance rule.</string>
+
+    <!-- Alerts Section -->
+    <string name="reports_alerts_title">Smart Alerts</string>
+    <string name="alert_burn_rate_title">Spending pace alert (%1$s×)</string>
+    <string name="alert_burn_rate_warning">You have spent %1$d%% of your budget while %2$d%% of the cycle has passed.</string>
+    <string name="alert_burn_rate_danger">High burn pace (%1$d%% spent in %2$d%% of cycle). Highest category: %3$s (%4$s).</string>
+    <string name="alert_anomaly_title">Unusual spike in %1$s (+%2$d%%)</string>
+    <string name="alert_anomaly_body">Spent %1$s so far vs 3-month average of %2$s for the same period.</string>
+    <string name="alert_latte_title">Latte Factor detected (%1$d times)</string>
+    <string name="alert_latte_body">Small discretionary purchases (≤ %1$s) added up to %2$s this cycle.</string>
+
+    <!-- Charts & Budgets -->
+    <string name="reports_donut_title">Category Breakdown</string>
+    <string name="reports_donut_total">Total</string>
+    <string name="reports_donut_tap_hint">Tap a slice or category to inspect transactions</string>
+    <string name="reports_donut_empty">No transactions in this period yet.</string>
+    <string name="reports_bar_chart_title">6-Cycle Income vs Expense</string>
+    <string name="reports_budgets_title">Budget Progress</string>
+    <string name="reports_budget_total_label">Total Cycle Budget</string>
+    <string name="reports_budget_add">Set budget</string>
+    <string name="reports_budget_empty">No budgets configured for this period yet.</string>
+    <string name="reports_budget_progress_detail">%1$s / %2$s (%3$d%%)</string>
+    <string name="reports_category_detail_title">%1$s (%2$d transactions)</string>
+
+    <!-- Settings & Management (Phase 5) -->
+    <string name="settings_title">Settings &amp; Tools</string>
+    <string name="settings_section_management">Finance Management</string>
+    <string name="settings_manage_wallets">Wallets</string>
+    <string name="settings_manage_wallets_sub">%1$d active wallets • Add, edit, archive or transfer</string>
+    <string name="settings_manage_categories">Categories &amp; 50/30/20</string>
+    <string name="settings_manage_categories_sub">%1$d categories • Customize icons &amp; Need/Want/Saving</string>
+    <string name="settings_manage_budgets">Budgets</string>
+    <string name="settings_manage_budgets_sub">%1$d active budgets this cycle</string>
+    <string name="settings_manage_recurring">Recurring Bills</string>
+    <string name="settings_manage_recurring_sub">%1$d active recurring rules</string>
+    <string name="settings_manage_presets">Quick Presets</string>
+    <string name="settings_manage_presets_sub">%1$d 1-tap presets</string>
+
+    <string name="settings_section_backup">Backup &amp; Data</string>
+    <string name="settings_drive_title">Google Drive Backup</string>
+    <string name="settings_drive_last_backup">Last backup: %1$s</string>
+    <string name="settings_drive_never">Never backed up</string>
+    <string name="settings_drive_not_configured">Configure GOOGLE_OAUTH_CLIENT_ID in local.properties to enable cloud sync (app builds &amp; works 100% offline).</string>
+    <string name="settings_drive_backup_now">Backup now</string>
+    <string name="settings_drive_restore">Restore</string>
+    <string name="settings_drive_auto_backup">Auto-backup nightly on Wi-Fi</string>
+    <string name="settings_drive_auto_backup_sub">Runs once every 24h on unmetered Wi-Fi when battery is not low</string>
+    <string name="settings_drive_status_saved">Backup completed successfully.</string>
+    <string name="settings_drive_status_setup_required">Google Drive OAuth Client ID is not configured yet. Add GOOGLE_OAUTH_CLIENT_ID in local.properties to connect Drive, or use Local Backup below.</string>
+    <string name="settings_export_csv">Export CSV (Excel UTF-8)</string>
+    <string name="settings_export_csv_sub">UTF-8 with BOM for clean Vietnamese display in Excel</string>
+    <string name="settings_export_backup">Export Local Backup (.json.gz)</string>
+    <string name="settings_export_backup_sub">Full compressed database snapshot with SHA-256 checksum</string>
+    <string name="settings_import_backup">Restore from File (.json.gz / .csv)</string>
+    <string name="settings_import_backup_sub">Safely verified and restored inside a single DB transaction</string>
+    <string name="settings_export_success">Exported successfully.</string>
+    <string name="settings_import_success">Restored %1$d records safely.</string>
+    <string name="settings_import_failed">Could not restore file: %1$s</string>
+
+    <string name="settings_section_personalization">Personalization &amp; Security</string>
     <string name="settings_appearance_title">Appearance</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
-    <string name="settings_summary_title">Current Configuration</string>
+    <string name="settings_language_label">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_vi">Tiếng Việt</string>
+    <string name="settings_language_en">English</string>
     <string name="settings_currency_label">Currency</string>
     <string name="settings_cycle_day_label">Cycle start day</string>
-    <string name="settings_categories_seeded_label">Default categories loaded</string>
-    <string name="settings_categories_count">%1$d categories</string>
+    <string name="settings_latte_threshold_label">Small expense threshold</string>
+    <string name="settings_app_lock_title">App Lock (PIN / Biometric)</string>
+    <string name="settings_app_lock_enabled">Enabled</string>
+    <string name="settings_app_lock_disabled">Disabled</string>
+    <string name="settings_biometric_title">Unlock with Fingerprint / Face</string>
+    <string name="settings_privacy_policy">Privacy Policy</string>
+    <string name="settings_privacy_policy_body">Cost Manager is 100% offline-first. All financial records stay locally on your device in SQLite. We never collect analytics, read your SMS/notifications, or access your personal Drive files. Optional Google Drive backup uses only the private drive.appdata folder (and drive.file solely if you export CSV to Drive).</string>
     <string name="settings_version_label">Version %1$s</string>
+
+    <!-- Management Dialogs -->
+    <string name="dialog_add_wallet">New Wallet</string>
+    <string name="dialog_edit_wallet">Edit Wallet</string>
+    <string name="dialog_wallet_name">Wallet name</string>
+    <string name="dialog_wallet_type">Wallet type</string>
+    <string name="dialog_wallet_initial">Initial balance (%1$s)</string>
+    <string name="dialog_wallet_include_total">Include in total balance</string>
+    <string name="dialog_wallet_archive">Archive wallet</string>
+
+    <string name="dialog_add_category">New Category</string>
+    <string name="dialog_category_name">Category name</string>
+    <string name="dialog_category_bucket">50/30/20 Bucket</string>
+    <string name="bucket_need">Need (50%)</string>
+    <string name="bucket_want">Want (30%)</string>
+    <string name="bucket_saving">Saving (20%)</string>
+    <string name="bucket_none">Income</string>
+
+    <string name="dialog_set_budget">Set Budget</string>
+    <string name="dialog_budget_scope">Budget scope</string>
+    <string name="dialog_budget_limit">Monthly limit (%1$s)</string>
+    <string name="dialog_budget_auto_renew">Auto-renew every cycle</string>
+
+    <string name="dialog_add_recurring">New Recurring Bill</string>
+    <string name="dialog_recurring_title">Bill title (e.g. Internet, Rent)</string>
+    <string name="dialog_recurring_frequency">Frequency</string>
+    <string name="dialog_recurring_day">Day of period (1–31)</string>
+    <string name="dialog_recurring_auto_create">Auto-create transaction on due date</string>
+    <string name="freq_daily">Daily</string>
+    <string name="freq_weekly">Weekly</string>
+    <string name="freq_monthly">Monthly</string>
+    <string name="freq_yearly">Yearly</string>
+    <string name="dialog_save">Save</string>
+    <string name="dialog_delete">Delete</string>
+
+    <!-- App Lock Security -->
+    <string name="lock_title">App Locked</string>
+    <string name="lock_subtitle">Enter your 4-digit PIN to continue</string>
+    <string name="lock_setup_title">Create 4-digit PIN</string>
+    <string name="lock_setup_confirm">Confirm your 4-digit PIN</string>
+    <string name="lock_error_wrong_pin">Incorrect PIN. Try again.</string>
+    <string name="lock_error_mismatch">PINs do not match. Please try again.</string>
+    <string name="lock_biometric_button">Use Biometrics</string>
+    <string name="lock_biometric_prompt_title">Unlock Cost Manager</string>
+    <string name="lock_biometric_prompt_subtitle">Authenticate using your fingerprint or face</string>
+    <string name="lock_biometric_prompt_cancel">Use PIN</string>
 </resources>

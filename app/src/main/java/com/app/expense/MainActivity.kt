@@ -2,11 +2,11 @@ package com.app.expense
 
 import android.graphics.Color
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -19,11 +19,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.expense.domain.model.ThemeMode
 import com.app.expense.ui.MainViewModel
 import com.app.expense.ui.navigation.AppNavGraph
+import com.app.expense.ui.settings.AppLockUnlockScreen
 import com.app.expense.ui.theme.CostManagerTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private val mainViewModel: MainViewModel by viewModels()
 
@@ -56,16 +57,26 @@ class MainActivity : ComponentActivity() {
             }
 
             CostManagerTheme(themeMode = uiState.themeMode) {
-                if (uiState.isLoading) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background),
-                    )
-                } else {
-                    AppNavGraph(
-                        isOnboardingCompleted = uiState.isOnboardingCompleted,
-                    )
+                when {
+                    uiState.isLoading -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.background),
+                        )
+                    }
+                    uiState.isLocked -> {
+                        AppLockUnlockScreen(
+                            canUseBiometric = uiState.canUseBiometricUnlock,
+                            onVerifyPin = mainViewModel::verifyPin,
+                            onUnlocked = mainViewModel::onUnlocked,
+                        )
+                    }
+                    else -> {
+                        AppNavGraph(
+                            isOnboardingCompleted = uiState.isOnboardingCompleted,
+                        )
+                    }
                 }
             }
         }

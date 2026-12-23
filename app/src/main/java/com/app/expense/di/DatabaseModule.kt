@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.app.expense.data.local.AppDatabase
 import com.app.expense.data.local.SeedData
+import com.app.expense.data.local.dao.BackupDao
 import com.app.expense.data.local.dao.BudgetDao
 import com.app.expense.data.local.dao.CategoryDao
 import com.app.expense.data.local.dao.KeywordLearningDao
@@ -53,4 +54,7 @@ object DatabaseModule {
 
     @Provides
     fun provideKeywordLearningDao(database: AppDatabase): KeywordLearningDao = database.keywordLearningDao()
+
+    @Provides
+    fun provideBackupDao(database: AppDatabase): BackupDao = database.backupDao()
 }

@@ -3,6 +3,7 @@ package com.app.expense.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.app.expense.data.local.dao.BackupDao
 import com.app.expense.data.local.dao.BudgetDao
 import com.app.expense.data.local.dao.CategoryDao
 import com.app.expense.data.local.dao.KeywordLearningDao
@@ -40,6 +41,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recurringRuleDao(): RecurringRuleDao
     abstract fun quickPresetDao(): QuickPresetDao
     abstract fun keywordLearningDao(): KeywordLearningDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         const val DATABASE_NAME = "cost_manager.db"

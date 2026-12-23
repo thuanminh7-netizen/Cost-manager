@@ -173,20 +173,163 @@
     <string name="history_empty_filtered_subtitle">Thử đổi từ khóa tìm kiếm hoặc bỏ bớt bộ lọc đang chọn.</string>
     <string name="history_swipe_delete_cd">Xóa giao dịch</string>
 
-    <!-- Reports & Settings -->
-    <string name="reports_title">Báo cáo &amp; Đánh giá</string>
-    <string name="reports_empty_title">Hệ thống phân tích đã sẵn sàng</string>
-    <string name="reports_empty_subtitle">Điểm sức khỏe tài chính, phân bổ 50/30/20, biểu đồ Canvas và cảnh báo bất thường sẽ được triển khai ở Phase 3 &amp; 4.</string>
+    <!-- Home Safe-to-Spend & Upcoming Bills (Phase 3) -->
+    <string name="home_safe_to_spend_title">Hạn mức an toàn hôm nay</string>
+    <string name="home_safe_to_spend_per_day">%1$s / ngày</string>
+    <string name="home_safe_to_spend_remaining">Còn %1$s cho %2$d ngày</string>
+    <string name="home_burn_status_safe">An toàn</string>
+    <string name="home_burn_status_warning">Hơi nhanh</string>
+    <string name="home_burn_status_danger">Vượt tốc độ</string>
+    <string name="home_upcoming_bills_title">Hóa đơn định kỳ sắp đến hạn</string>
+    <string name="home_upcoming_bill_due_today">Đến hạn hôm nay</string>
+    <string name="home_upcoming_bill_due_in_days">Còn %1$d ngày nữa</string>
+    <string name="home_upcoming_bill_overdue">Đã đến hạn</string>
+    <string name="home_upcoming_bill_record">Ghi nhận</string>
+    <string name="home_upcoming_bill_recorded">Đã ghi nhận hóa đơn: %1$s</string>
 
+    <!-- Reports & Analytics (Phase 3 & 4) -->
+    <string name="reports_title">Báo cáo &amp; Đánh giá</string>
+    <string name="reports_health_score_title">Điểm sức khỏe tài chính</string>
+    <string name="reports_health_score_out_of">/ 100</string>
+    <string name="reports_score_savings">Tiết kiệm %1$d/40</string>
+    <string name="reports_score_budget">Ngân sách %1$d/35</string>
+    <string name="reports_score_balance">50/30/20 %1$d/25</string>
+    <string name="reports_bucket_need">Thiết yếu %1$d%%</string>
+    <string name="reports_bucket_want">Mong muốn %1$d%%</string>
+    <string name="reports_bucket_saving">Tiết kiệm %1$d%%</string>
+
+    <!-- Health Score Offline Insights -->
+    <string name="insight_no_income">Chưa có dữ liệu thu nhập kỳ này. Hãy ghi nhận thu nhập để tính tỷ lệ tiết kiệm chính xác.</string>
+    <string name="insight_strong_savings">Tuyệt vời! Bạn đang giữ lại được %1$d%% thu nhập trong kỳ này.</string>
+    <string name="insight_moderate_savings">Bạn đang tiết kiệm được %1$d%% thu nhập. Hãy hướng tới mốc 20%% để đạt điểm tối đa.</string>
+    <string name="insight_overspending_income">Chi tiêu hiện đang vượt thu nhập trong kỳ. Cần rà soát lại các khoản không thiết yếu.</string>
+    <string name="insight_suggest_budget">Hãy tạo ngân sách tháng để bật Hạn mức an toàn mỗi ngày và tăng điểm kỷ luật.</string>
+    <string name="insight_strong_budget">Tất cả ngân sách đang nằm gọn trong hạn mức an toàn.</string>
+    <string name="insight_over_budget">Có %1$d ngân sách đang vượt hạn mức trong kỳ này.</string>
+    <string name="insight_want_high">Nhóm Mong muốn đang chiếm %1$d%% (vượt chuẩn 30%%). Hãy chú ý cắt giảm chi tiêu tùy hứng.</string>
+    <string name="insight_balanced_503020">Cơ cấu chi tiêu của bạn cân đối rất tốt theo quy tắc 50/30/20.</string>
+
+    <!-- Alerts Section -->
+    <string name="reports_alerts_title">Cảnh báo thông minh</string>
+    <string name="alert_burn_rate_title">Cảnh báo tốc độ tiêu tiền (%1$s×)</string>
+    <string name="alert_burn_rate_warning">Bạn đã tiêu %1$d%% ngân sách trong khi kỳ chi tiêu mới qua %2$d%% thời gian.</string>
+    <string name="alert_burn_rate_danger">Tốc độ tiêu rất nhanh (%1$d%% ngân sách trong %2$d%% kỳ). Danh mục chi cao nhất: %3$s (%4$s).</string>
+    <string name="alert_anomaly_title">Tăng bất thường ở %1$s (+%2$d%%)</string>
+    <string name="alert_anomaly_body">Đã chi %1$s so với trung bình 3 kỳ gần nhất là %2$s cùng thời điểm.</string>
+    <string name="alert_latte_title">Phát hiện rò rỉ tiền lẻ (%1$d lần)</string>
+    <string name="alert_latte_body">Các khoản chi nhỏ nhóm Mong muốn (≤ %1$s) đã cộng dồn thành %2$s trong kỳ này.</string>
+
+    <!-- Charts & Budgets -->
+    <string name="reports_donut_title">Tỷ trọng theo danh mục</string>
+    <string name="reports_donut_total">Tổng cộng</string>
+    <string name="reports_donut_tap_hint">Chạm vào lát cắt hoặc danh mục để xem giao dịch chi tiết</string>
+    <string name="reports_donut_empty">Chưa có giao dịch trong kỳ này.</string>
+    <string name="reports_bar_chart_title">So sánh Thu &amp; Chi 6 kỳ gần nhất</string>
+    <string name="reports_budgets_title">Tiến độ ngân sách</string>
+    <string name="reports_budget_total_label">Ngân sách tổng cả kỳ</string>
+    <string name="reports_budget_add">Đặt ngân sách</string>
+    <string name="reports_budget_empty">Chưa thiết lập ngân sách nào cho kỳ này.</string>
+    <string name="reports_budget_progress_detail">%1$s / %2$s (%3$d%%)</string>
+    <string name="reports_category_detail_title">%1$s (%2$d giao dịch)</string>
+
+    <!-- Settings & Management (Phase 5) -->
     <string name="settings_title">Cài đặt &amp; Tiện ích</string>
+    <string name="settings_section_management">Quản lý tài chính</string>
+    <string name="settings_manage_wallets">Quản lý Ví</string>
+    <string name="settings_manage_wallets_sub">%1$d ví đang dùng • Thêm, sửa, lưu trữ</string>
+    <string name="settings_manage_categories">Danh mục &amp; Nhóm 50/30/20</string>
+    <string name="settings_manage_categories_sub">%1$d danh mục • Tùy chỉnh Thiết yếu/Mong muốn/Tiết kiệm</string>
+    <string name="settings_manage_budgets">Ngân sách</string>
+    <string name="settings_manage_budgets_sub">%1$d ngân sách đang áp dụng kỳ này</string>
+    <string name="settings_manage_recurring">Hóa đơn định kỳ</string>
+    <string name="settings_manage_recurring_sub">%1$d lịch lặp đang hoạt động</string>
+    <string name="settings_manage_presets">Mẫu nhập nhanh</string>
+    <string name="settings_manage_presets_sub">%1$d nút bấm 1 chạm</string>
+
+    <string name="settings_section_backup">Sao lưu &amp; Dữ liệu</string>
+    <string name="settings_drive_title">Sao lưu Google Drive</string>
+    <string name="settings_drive_last_backup">Sao lưu gần nhất: %1$s</string>
+    <string name="settings_drive_never">Chưa sao lưu lần nào</string>
+    <string name="settings_drive_not_configured">Gắn GOOGLE_OAUTH_CLIENT_ID trong local.properties để bật đồng bộ đám mây (ứng dụng vẫn chạy 100% offline).</string>
+    <string name="settings_drive_backup_now">Sao lưu ngay</string>
+    <string name="settings_drive_restore">Khôi phục</string>
+    <string name="settings_drive_auto_backup">Tự động sao lưu mỗi đêm khi có Wi-Fi</string>
+    <string name="settings_drive_auto_backup_sub">Chạy 1 lần/24 giờ qua Wi-Fi và khi pin không yếu</string>
+    <string name="settings_drive_status_saved">Đã hoàn tất sao lưu thành công.</string>
+    <string name="settings_drive_status_setup_required">Chưa cấu hình GOOGLE_OAUTH_CLIENT_ID trong local.properties. Bạn có thể cấu hình Google Cloud Console hoặc dùng tính năng Sao lưu ra máy ngay bên dưới.</string>
+    <string name="settings_export_csv">Xuất file CSV (Excel UTF-8)</string>
+    <string name="settings_export_csv_sub">Chuẩn UTF-8 có BOM để mở không lỗi dấu tiếng Việt trên Excel</string>
+    <string name="settings_export_backup">Xuất bản sao lưu (.json.gz)</string>
+    <string name="settings_export_backup_sub">Đóng gói toàn bộ DB nén GZIP kèm mã kiểm tra SHA-256</string>
+    <string name="settings_import_backup">Khôi phục từ file (.json.gz / .csv)</string>
+    <string name="settings_import_backup_sub">Kiểm tra toàn vẹn và khôi phục an toàn trong 1 Transaction duy nhất</string>
+    <string name="settings_export_success">Đã xuất dữ liệu thành công.</string>
+    <string name="settings_import_success">Đã khôi phục an toàn %1$d bản ghi.</string>
+    <string name="settings_import_failed">Không thể khôi phục tệp: %1$s</string>
+
+    <string name="settings_section_personalization">Cá nhân hóa &amp; Bảo mật</string>
     <string name="settings_appearance_title">Giao diện</string>
     <string name="settings_theme_system">Hệ thống</string>
     <string name="settings_theme_light">Sáng</string>
     <string name="settings_theme_dark">Tối</string>
-    <string name="settings_summary_title">Cấu hình hiện tại</string>
+    <string name="settings_language_label">Ngôn ngữ</string>
+    <string name="settings_language_system">Theo hệ thống</string>
+    <string name="settings_language_vi">Tiếng Việt</string>
+    <string name="settings_language_en">English</string>
     <string name="settings_currency_label">Tiền tệ</string>
     <string name="settings_cycle_day_label">Ngày bắt đầu kỳ</string>
-    <string name="settings_categories_seeded_label">Danh mục mặc định đã nạp</string>
-    <string name="settings_categories_count">%1$d danh mục</string>
+    <string name="settings_latte_threshold_label">Ngưỡng tiền lẻ (Latte Factor)</string>
+    <string name="settings_app_lock_title">Khóa ứng dụng (Mã PIN / Vân tay)</string>
+    <string name="settings_app_lock_enabled">Đang bật</string>
+    <string name="settings_app_lock_disabled">Đang tắt</string>
+    <string name="settings_biometric_title">Mở khóa bằng Vân tay / Khuôn mặt</string>
+    <string name="settings_privacy_policy">Chính sách bảo mật</string>
+    <string name="settings_privacy_policy_body">Ứng dụng hoạt động 100% offline-first. Mọi dữ liệu chi tiêu nằm hoàn toàn trên máy bạn trong SQLite. Ứng dụng không thu thập dữ liệu, không đọc tin nhắn hay thông báo ngân hàng và không truy cập tệp cá nhân trên Drive. Tính năng sao lưu tùy chọn chỉ dùng thư mục ẩn drive.appdata (và drive.file khi bạn chủ động xuất CSV lên Drive).</string>
     <string name="settings_version_label">Phiên bản %1$s</string>
+
+    <!-- Management Dialogs -->
+    <string name="dialog_add_wallet">Thêm ví mới</string>
+    <string name="dialog_edit_wallet">Chỉnh sửa ví</string>
+    <string name="dialog_wallet_name">Tên ví</string>
+    <string name="dialog_wallet_type">Loại ví</string>
+    <string name="dialog_wallet_initial">Số dư khởi tạo (%1$s)</string>
+    <string name="dialog_wallet_include_total">Tính vào tổng số dư</string>
+    <string name="dialog_wallet_archive">Lưu trữ ví</string>
+
+    <string name="dialog_add_category">Thêm danh mục mới</string>
+    <string name="dialog_category_name">Tên danh mục</string>
+    <string name="dialog_category_bucket">Nhóm 50/30/20</string>
+    <string name="bucket_need">Thiết yếu (50%)</string>
+    <string name="bucket_want">Mong muốn (30%)</string>
+    <string name="bucket_saving">Tiết kiệm (20%)</string>
+    <string name="bucket_none">Thu nhập</string>
+
+    <string name="dialog_set_budget">Thiết lập ngân sách</string>
+    <string name="dialog_budget_scope">Phạm vi ngân sách</string>
+    <string name="dialog_budget_limit">Hạn mức cả kỳ (%1$s)</string>
+    <string name="dialog_budget_auto_renew">Tự động gia hạn sang kỳ sau</string>
+
+    <string name="dialog_add_recurring">Thêm hóa đơn định kỳ</string>
+    <string name="dialog_recurring_title">Tên hóa đơn (VD: Internet, Tiền nhà)</string>
+    <string name="dialog_recurring_frequency">Tần suất</string>
+    <string name="dialog_recurring_day">Ngày lặp (1–31)</string>
+    <string name="dialog_recurring_auto_create">Tự động tạo giao dịch khi đến hạn</string>
+    <string name="freq_daily">Hàng ngày</string>
+    <string name="freq_weekly">Hàng tuần</string>
+    <string name="freq_monthly">Hàng tháng</string>
+    <string name="freq_yearly">Hàng năm</string>
+    <string name="dialog_save">Lưu</string>
+    <string name="dialog_delete">Xóa</string>
+
+    <!-- App Lock Security -->
+    <string name="lock_title">Ứng dụng đang khóa</string>
+    <string name="lock_subtitle">Nhập mã PIN 4 chữ số để tiếp tục</string>
+    <string name="lock_setup_title">Tạo mã PIN 4 chữ số</string>
+    <string name="lock_setup_confirm">Xác nhận lại mã PIN 4 chữ số</string>
+    <string name="lock_error_wrong_pin">Mã PIN không đúng. Vui lòng thử lại.</string>
+    <string name="lock_error_mismatch">Mã PIN không khớp. Vui lòng nhập lại.</string>
+    <string name="lock_biometric_button">Dùng sinh trắc học</string>
+    <string name="lock_biometric_prompt_title">Mở khóa Quản Lý Chi Tiêu</string>
+    <string name="lock_biometric_prompt_subtitle">Xác thực bằng vân tay hoặc khuôn mặt</string>
+    <string name="lock_biometric_prompt_cancel">Dùng mã PIN</string>
 </resources>
