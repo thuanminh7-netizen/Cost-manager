@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Quản Lý Chi Tiêu</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Tổng quan</string>
+    <string name="nav_history">Sổ giao dịch</string>
+    <string name="nav_reports">Báo cáo</string>
+    <string name="nav_settings">Cài đặt</string>
+    <string name="nav_quick_add_cd">Thêm nhanh giao dịch</string>
+
+    <!-- Common Actions & Labels -->
+    <string name="action_continue">Tiếp tục</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_skip">Bỏ qua</string>
+    <string name="action_start">Bắt đầu sử dụng</string>
+    <string name="action_close">Đóng</string>
+    <string name="common_masked_amount">••••••</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_step_indicator">Bước %1$d / %2$d</string>
+    <string name="onboarding_welcome_title">Thiết lập trong vài giây</string>
+    <string name="onboarding_welcome_subtitle">Chọn đơn vị tiền tệ chính và ngày bắt đầu kỳ chi tiêu hàng tháng của bạn.</string>
+    <string name="onboarding_currency_section_title">Đơn vị tiền tệ</string>
+    <string name="onboarding_currency_suggested">Gợi ý</string>
+    <string name="onboarding_cycle_section_title">Ngày bắt đầu kỳ chi tiêu</string>
+    <string name="onboarding_cycle_helper">Thường là ngày nhận lương (ngày 1 đến 28). Đang chọn: Ngày %1$d.</string>
+    <string name="onboarding_cycle_day_chip">Ngày %1$d</string>
+    <string name="onboarding_cycle_day_decrease_cd">Giảm ngày bắt đầu kỳ</string>
+    <string name="onboarding_cycle_day_increase_cd">Tăng ngày bắt đầu kỳ</string>
+
+    <string name="onboarding_wallets_title">Số dư ban đầu</string>
+    <string name="onboarding_wallets_subtitle">Nhập nhanh số dư cho 2 ví mặc định, hoặc bấm Bỏ qua để cập nhật sau bất cứ lúc nào.</string>
+    <string name="onboarding_wallet_balance_label">Số dư khởi tạo (%1$s)</string>
+    <string name="onboarding_wallet_balance_hint">0</string>
+    <string name="onboarding_offline_badge">100% Hoạt động offline • Không cần đăng nhập</string>
+
+    <!-- Default Wallets -->
+    <string name="wallet_default_cash">Tiền mặt</string>
+    <string name="wallet_default_bank">Ngân hàng</string>
+    <string name="wallet_type_cash">Tiền mặt</string>
+    <string name="wallet_type_bank">Ngân hàng</string>
+    <string name="wallet_type_e_wallet">Ví điện tử</string>
+    <string name="wallet_type_credit_card">Thẻ tín dụng</string>
+    <string name="wallet_type_savings">Tiết kiệm</string>
+
+    <!-- Currencies -->
+    <string name="currency_vnd_name">Việt Nam Đồng</string>
+    <string name="currency_usd_name">Đô la Mỹ</string>
+    <string name="currency_eur_name">Euro</string>
+    <string name="currency_jpy_name">Yên Nhật</string>
+    <string name="currency_gbp_name">Bảng Anh</string>
+    <string name="currency_sgd_name">Đô la Singapore</string>
+    <string name="currency_krw_name">Won Hàn Quốc</string>
+    <string name="currency_aud_name">Đô la Úc</string>
+
+    <!-- Seed Categories: Expense - NEED -->
+    <string name="cat_food_dining">Ăn uống</string>
+    <string name="cat_groceries">Đi chợ/Siêu thị</string>
+    <string name="cat_transport">Di chuyển/Xăng xe</string>
+    <string name="cat_housing">Nhà ở/Thuê nhà</string>
+    <string name="cat_bills">Hóa đơn (Điện/Nước/Net)</string>
+    <string name="cat_health">Sức khỏe/Thuốc</string>
+    <string name="cat_education">Giáo dục/Con cái</string>
+
+    <!-- Seed Categories: Expense - WANT -->
+    <string name="cat_coffee_drinks">Cafe/Trà sữa</string>
+    <string name="cat_dining_out">Ăn ngoài/Tiệc tùng</string>
+    <string name="cat_shopping">Mua sắm</string>
+    <string name="cat_entertainment">Giải trí</string>
+    <string name="cat_travel">Du lịch</string>
+    <string name="cat_gifts">Quà tặng/Hiếu hỷ</string>
+    <string name="cat_expense_other">Khác</string>
+
+    <!-- Seed Categories: Expense - SAVING -->
+    <string name="cat_savings">Gửi tiết kiệm</string>
+    <string name="cat_investment">Đầu tư</string>
+    <string name="cat_emergency_fund">Quỹ dự phòng</string>
+
+    <!-- Seed Categories: Income -->
+    <string name="cat_salary">Lương</string>
+    <string name="cat_bonus">Thưởng</string>
+    <string name="cat_side_income">Thu nhập phụ</string>
+    <string name="cat_refund">Hoàn tiền</string>
+    <string name="cat_selling">Bán đồ</string>
+    <string name="cat_income_other">Khác</string>
+
+    <!-- Home Screen (Phase 1 Foundation) -->
+    <string name="home_total_balance">Tổng số dư</string>
+    <string name="home_cycle_subtitle">Kỳ chi tiêu bắt đầu ngày %1$d</string>
+    <string name="home_privacy_toggle_cd">Ẩn hoặc hiện số tiền</string>
+    <string name="home_income_label">Thu nhập</string>
+    <string name="home_expense_label">Chi tiêu</string>
+    <string name="home_wallets_section_title">Các ví của bạn</string>
+    <string name="home_recent_section_title">Giao dịch gần đây</string>
+    <string name="home_empty_transactions_title">Chưa có giao dịch nào</string>
+    <string name="home_empty_transactions_subtitle">Chạm nút + bên dưới để ghi nhận khoản thu hoặc chi đầu tiên.</string>
+
+    <!-- Quick-Add Sheet Preview (Phase 1 Shell) -->
+    <string name="quick_add_title">Thêm nhanh giao dịch</string>
+    <string name="quick_add_phase1_placeholder_title">Bộ máy Quick-Add sẽ kích hoạt ở Phase 2</string>
+    <string name="quick_add_phase1_placeholder_body">Nhập 1 dòng tự nhiên, nhận diện giọng nói, gợi ý danh mục thông minh và bàn phím tích hợp máy tính sẽ được triển khai ở Phase 2.</string>
+
+    <!-- History / Reports / Settings Phase 1 Shells -->
+    <string name="history_title">Sổ giao dịch</string>
+    <string name="history_empty_title">Sổ giao dịch đã sẵn sàng</string>
+    <string name="history_empty_subtitle">Tìm kiếm tức thì, bộ lọc chip, danh sách gom theo ngày và vuốt để xóa sẽ được hoàn thiện ở Phase 2.</string>
+
+    <string name="reports_title">Báo cáo &amp; Đánh giá</string>
+    <string name="reports_empty_title">Hệ thống phân tích đã sẵn sàng</string>
+    <string name="reports_empty_subtitle">Điểm sức khỏe tài chính, phân bổ 50/30/20, biểu đồ Canvas và cảnh báo bất thường sẽ được triển khai ở Phase 3 &amp; 4.</string>
+
+    <string name="settings_title">Cài đặt &amp; Tiện ích</string>
+    <string name="settings_appearance_title">Giao diện</string>
+    <string name="settings_theme_system">Hệ thống</string>
+    <string name="settings_theme_light">Sáng</string>
+    <string name="settings_theme_dark">Tối</string>
+    <string name="settings_summary_title">Cấu hình hiện tại</string>
+    <string name="settings_currency_label">Tiền tệ</string>
+    <string name="settings_cycle_day_label">Ngày bắt đầu kỳ</string>
+    <string name="settings_categories_seeded_label">Danh mục mặc định đã nạp</string>
+    <string name="settings_categories_count">%1$d danh mục</string>
+    <string name="settings_version_label">Phiên bản %1$s</string>
+</resources>

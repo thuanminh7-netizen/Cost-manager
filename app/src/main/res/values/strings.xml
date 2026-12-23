@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cost Manager</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_history">History</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_quick_add_cd">Quick add transaction</string>
+
+    <!-- Common Actions & Labels -->
+    <string name="action_continue">Continue</string>
+    <string name="action_back">Back</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_start">Start using app</string>
+    <string name="action_close">Close</string>
+    <string name="common_masked_amount">••••••</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_step_indicator">Step %1$d of %2$d</string>
+    <string name="onboarding_welcome_title">Set up in seconds</string>
+    <string name="onboarding_welcome_subtitle">Choose your main currency and the day your monthly spending cycle starts.</string>
+    <string name="onboarding_currency_section_title">Currency</string>
+    <string name="onboarding_currency_suggested">Suggested</string>
+    <string name="onboarding_cycle_section_title">Cycle start day</string>
+    <string name="onboarding_cycle_helper">Usually your payday (day 1 to 28). Currently: Day %1$d.</string>
+    <string name="onboarding_cycle_day_chip">Day %1$d</string>
+    <string name="onboarding_cycle_day_decrease_cd">Decrease cycle start day</string>
+    <string name="onboarding_cycle_day_increase_cd">Increase cycle start day</string>
+
+    <string name="onboarding_wallets_title">Initial balances</string>
+    <string name="onboarding_wallets_subtitle">Enter starting amounts for your default wallets, or skip and update anytime.</string>
+    <string name="onboarding_wallet_balance_label">Initial balance (%1$s)</string>
+    <string name="onboarding_wallet_balance_hint">0</string>
+    <string name="onboarding_offline_badge">100% Offline-first • No sign-in required</string>
+
+    <!-- Default Wallets -->
+    <string name="wallet_default_cash">Cash</string>
+    <string name="wallet_default_bank">Bank Account</string>
+    <string name="wallet_type_cash">Cash</string>
+    <string name="wallet_type_bank">Bank</string>
+    <string name="wallet_type_e_wallet">E-Wallet</string>
+    <string name="wallet_type_credit_card">Credit Card</string>
+    <string name="wallet_type_savings">Savings</string>
+
+    <!-- Currencies -->
+    <string name="currency_vnd_name">Vietnamese Dong</string>
+    <string name="currency_usd_name">US Dollar</string>
+    <string name="currency_eur_name">Euro</string>
+    <string name="currency_jpy_name">Japanese Yen</string>
+    <string name="currency_gbp_name">British Pound</string>
+    <string name="currency_sgd_name">Singapore Dollar</string>
+    <string name="currency_krw_name">South Korean Won</string>
+    <string name="currency_aud_name">Australian Dollar</string>
+
+    <!-- Seed Categories: Expense - NEED -->
+    <string name="cat_food_dining">Food &amp; Dining</string>
+    <string name="cat_groceries">Groceries</string>
+    <string name="cat_transport">Transport &amp; Fuel</string>
+    <string name="cat_housing">Housing &amp; Rent</string>
+    <string name="cat_bills">Utilities &amp; Bills</string>
+    <string name="cat_health">Health &amp; Medicine</string>
+    <string name="cat_education">Education &amp; Family</string>
+
+    <!-- Seed Categories: Expense - WANT -->
+    <string name="cat_coffee_drinks">Coffee &amp; Drinks</string>
+    <string name="cat_dining_out">Dining Out &amp; Parties</string>
+    <string name="cat_shopping">Shopping</string>
+    <string name="cat_entertainment">Entertainment</string>
+    <string name="cat_travel">Travel</string>
+    <string name="cat_gifts">Gifts &amp; Charity</string>
+    <string name="cat_expense_other">Other</string>
+
+    <!-- Seed Categories: Expense - SAVING -->
+    <string name="cat_savings">Savings</string>
+    <string name="cat_investment">Investment</string>
+    <string name="cat_emergency_fund">Emergency Fund</string>
+
+    <!-- Seed Categories: Income -->
+    <string name="cat_salary">Salary</string>
+    <string name="cat_bonus">Bonus</string>
+    <string name="cat_side_income">Side Income</string>
+    <string name="cat_refund">Refund &amp; Cashback</string>
+    <string name="cat_selling">Selling Items</string>
+    <string name="cat_income_other">Other</string>
+
+    <!-- Home Screen (Phase 1 Foundation) -->
+    <string name="home_total_balance">Total Balance</string>
+    <string name="home_cycle_subtitle">Cycle starts on day %1$d</string>
+    <string name="home_privacy_toggle_cd">Toggle amount visibility</string>
+    <string name="home_income_label">Income</string>
+    <string name="home_expense_label">Expense</string>
+    <string name="home_wallets_section_title">Your Wallets</string>
+    <string name="home_recent_section_title">Recent Transactions</string>
+    <string name="home_empty_transactions_title">No transactions yet</string>
+    <string name="home_empty_transactions_subtitle">Tap the + button below to record your first expense or income.</string>
+
+    <!-- Quick-Add Sheet Preview (Phase 1 Shell) -->
+    <string name="quick_add_title">Quick Add</string>
+    <string name="quick_add_phase1_placeholder_title">Quick-Add Engine Coming in Phase 2</string>
+    <string name="quick_add_phase1_placeholder_body">Natural 1-line input, voice recognition, smart category suggestions, and the built-in calculator numpad will be activated in Phase 2.</string>
+
+    <!-- History / Reports / Settings Phase 1 Shells -->
+    <string name="history_title">Transaction History</string>
+    <string name="history_empty_title">Your ledger is ready</string>
+    <string name="history_empty_subtitle">Search, filter chips, daily grouped transactions, and swipe-to-delete will arrive in Phase 2.</string>
+
+    <string name="reports_title">Reports &amp; Insights</string>
+    <string name="reports_empty_title">Analytics engine ready for data</string>
+    <string name="reports_empty_subtitle">Financial Health Score, 50/30/20 breakdown, custom Canvas charts, and anomaly alerts will arrive in Phase 3 &amp; 4.</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_summary_title">Current Configuration</string>
+    <string name="settings_currency_label">Currency</string>
+    <string name="settings_cycle_day_label">Cycle start day</string>
+    <string name="settings_categories_seeded_label">Default categories loaded</string>
+    <string name="settings_categories_count">%1$d categories</string>
+    <string name="settings_version_label">Version %1$s</string>
+</resources>
