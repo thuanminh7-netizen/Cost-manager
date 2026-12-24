@@ -484,3 +484,76 @@ fun SevenDaySpendingBarChart(
         }
     }
 }
+
+/**
+ * Compact 7-day bar sparkline for the Home screen Today's Spending card (120Hz Canvas).
+ */
+@Composable
+fun MiniSevenDaySparkline(
+    bars: List<DailyBarData>,
+    averageExpense: Long,
+    modifier: Modifier = Modifier,
+) {
+    val extendedColors = AppTheme.extendedColors
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val trackColor = MaterialTheme.colorScheme.outlineVariant
+    val maxVal = maxOf(
+        bars.maxOfOrNull { it.expense } ?: 0L,
+        averageExpense,
+    ).coerceAtLeast(1L)
+
+    Canvas(modifier = modifier) {
+        if (bars.isEmpty()) return@Canvas
+        val chartHeight = size.height
+        val slotWidth = size.width / bars.size.toFloat()
+        val barWidth = (slotWidth * 0.56f).coerceIn(4.dp.toPx(), 10.dp.toPx())
+        val cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+
+        // Baseline
+        drawLine(
+            color = trackColor.copy(alpha = 0.65f),
+            start = Offset(0f, chartHeight),
+            end = Offset(size.width, chartHeight),
+            strokeWidth = 1.dp.toPx(),
+        )
+
+        // Subtle daily average reference line
+        if (averageExpense > 0L) {
+            val avgY = (chartHeight - ((averageExpense.toDouble() / maxVal.toDouble()) * (chartHeight - 4.dp.toPx())).toFloat())
+                .coerceIn(2.dp.toPx(), chartHeight - 2.dp.toPx())
+            drawLine(
+                color = primaryColor.copy(alpha = 0.35f),
+                start = Offset(0f, avgY),
+                end = Offset(size.width, avgY),
+                strokeWidth = 1.dp.toPx(),
+            )
+        }
+
+        bars.forEachIndexed { index, item ->
+            val isToday = index == bars.lastIndex
+            val centerX = slotWidth * index + slotWidth / 2f
+            val barHeight = if (item.expense > 0L) {
+                ((item.expense.toDouble() / maxVal.toDouble()) * (chartHeight - 4.dp.toPx()))
+                    .toFloat()
+                    .coerceAtLeast(4.dp.toPx())
+            } else {
+                2.5.dp.toPx()
+            }
+            val barColor = when {
+                item.expense == 0L -> trackColor.copy(alpha = 0.55f)
+                isToday -> extendedColors.expenseRed
+                else -> primaryColor.copy(alpha = 0.52f)
+            }
+            drawRoundRect(
+                color = barColor,
+                topLeft = Offset(
+                    x = centerX - barWidth / 2f,
+                    y = chartHeight - barHeight,
+                ),
+                size = Size(barWidth, barHeight),
+                cornerRadius = cornerRadius,
+            )
+        }
+    }
+}
+

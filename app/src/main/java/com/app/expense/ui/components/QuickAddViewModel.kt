@@ -167,17 +167,22 @@ class QuickAddViewModel @Inject constructor(
         }
     }
 
-    fun prepareForCreate() {
+    fun prepareForCreate(initialType: TransactionType = TransactionType.EXPENSE) {
         _uiState.update { state ->
             val preferredWalletId = lastPreferredWalletId
                 ?.takeIf { id -> state.wallets.any { it.id == id } }
                 ?: state.wallets.firstOrNull()?.id
             val toWalletId = state.wallets.firstOrNull { it.id != preferredWalletId }?.id
+            val initialCategoryId = when (initialType) {
+                TransactionType.EXPENSE -> state.expenseCategories.firstOrNull()?.id
+                TransactionType.INCOME -> state.incomeCategories.firstOrNull()?.id
+                TransactionType.TRANSFER -> null
+            }
 
             state.copy(
                 editingTransactionId = null,
                 originalCreatedAt = 0L,
-                type = TransactionType.EXPENSE,
+                type = initialType,
                 smartInput = "",
                 note = "",
                 calculatorState = CalculatorEngine.clear(),
@@ -186,7 +191,7 @@ class QuickAddViewModel @Inject constructor(
                 suggestMultiply1000 = false,
                 selectedWalletId = preferredWalletId,
                 selectedToWalletId = toWalletId,
-                selectedCategoryId = state.expenseCategories.firstOrNull()?.id,
+                selectedCategoryId = initialCategoryId,
                 parserSuggestedCategoryId = null,
                 userManuallySelectedCategory = false,
                 timestampMillis = System.currentTimeMillis(),

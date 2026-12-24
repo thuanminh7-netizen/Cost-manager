@@ -46,3 +46,15 @@ val OnSurfaceDark = Color(0xFFF8FAFC)
 val OnSurfaceVariantDark = Color(0xFF94A3B8)
 val OutlineDark = Color(0xFF475569)
 val OutlineVariantDark = Color(0xFF334155)
+
+// Hero Balance Card Gradient & Quick Action Accents
+val HeroGradientStartLight = Color(0xFF0F766E)
+val HeroGradientEndLight = Color(0xFF0B4F4A)
+val HeroGradientStartDark = Color(0xFF134E4A)
+val HeroGradientEndDark = Color(0xFF092E2C)
+
+val TransferBlueLight = Color(0xFF2563EB)
+val TransferBlueDark = Color(0xFF60A5FA)
+val TransferContainerLight = Color(0xFFDBEAFE)
+val TransferContainerDark = Color(0xFF1E3A5F)
+

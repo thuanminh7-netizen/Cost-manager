@@ -1,7 +1,11 @@
 package com.app.expense.ui.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,8 +13,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -23,11 +29,15 @@ import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.EventRepeat
+import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -36,8 +46,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -52,7 +64,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -73,12 +88,16 @@ import com.app.expense.domain.model.Category
 import com.app.expense.domain.model.CurrencyCatalog
 import com.app.expense.domain.model.MoneyFormatter
 import com.app.expense.domain.model.QuickPresetWithDetails
+import com.app.expense.domain.model.TransactionType
 import com.app.expense.domain.model.WalletWithBalance
 import com.app.expense.ui.components.AppIconMapper
+import com.app.expense.ui.components.DailyBarData
 import com.app.expense.ui.components.EmptyState
+import com.app.expense.ui.components.MiniSevenDaySparkline
 import com.app.expense.ui.components.MoneyText
 import com.app.expense.ui.components.TransactionRowItem
 import com.app.expense.ui.components.localizedName
+import com.app.expense.ui.reports.SetBudgetDialog
 import com.app.expense.ui.theme.AppSpacing
 import com.app.expense.ui.theme.AppTheme
 import java.time.format.DateTimeFormatter
@@ -86,20 +105,29 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 private val ShortDayMonthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
+private val HeroIncomeTint = Color(0xFF86EFAC)
+private val HeroExpenseTint = Color(0xFFFDA4AF)
 
 @Composable
 fun HomeScreen(
     contentPadding: PaddingValues,
     onSeeAllTransactions: () -> Unit,
+    onOpenReports: () -> Unit,
+    onWalletClick: (Long) -> Unit,
+    onQuickAddWithType: (TransactionType) -> Unit,
     onEditTransaction: (Long) -> Unit,
     onScanReceiptClick: () -> Unit,
     onShowUndoSnackbar: (message: String, onUndo: () -> Unit) -> Unit,
+    onShowInfoSnackbar: (message: String) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
+
     var showAddPresetDialog by remember { mutableStateOf(false) }
+    var showBudgetDialog by remember { mutableStateOf(false) }
+    var presetPendingDelete by remember { mutableStateOf<QuickPresetWithDetails?>(null) }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -117,6 +145,9 @@ fun HomeScreen(
                         viewModel.undoTransaction(event.transaction.id)
                     }
                 }
+                HomeEvent.BudgetSaved -> {
+                    onShowInfoSnackbar(context.getString(R.string.home_budget_saved_snackbar))
+                }
             }
         }
     }
@@ -127,15 +158,20 @@ fun HomeScreen(
             start = AppSpacing.ScreenHorizontal,
             end = AppSpacing.ScreenHorizontal,
             top = contentPadding.calculateTopPadding() + 12.dp,
-            bottom = contentPadding.calculateBottomPadding() + 28.dp,
+            bottom = contentPadding.calculateBottomPadding() + 32.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.CardSpacing),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "home_header", contentType = "header") {
             HomeHeader(
                 cycle = uiState.currentCycle,
                 cycleStartDay = uiState.cycleStartDay,
+                daysRemaining = uiState.cycleDaysRemaining,
                 isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
+                onSearchClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSeeAllTransactions()
+                },
                 onTogglePrivacy = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     viewModel.togglePrivacyMode()
@@ -148,40 +184,80 @@ fun HomeScreen(
                 totalBalance = uiState.totalBalance,
                 periodIncome = uiState.periodIncome,
                 periodExpense = uiState.periodExpense,
+                periodNetFlow = uiState.periodNetFlow,
                 currencyCode = uiState.currencyCode,
                 isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
             )
         }
 
-        // Daily Spending Summary Card (always visible: today's total + daily average + Scan Receipt CTA)
+        // Dedicated 4-Action Quick Shortcuts Strip (Scan Receipt, Income, Transfer, Budget)
+        item(key = "quick_actions_strip", contentType = "quick_actions") {
+            QuickActionsCard(
+                onScanReceiptClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onScanReceiptClick()
+                },
+                onAddIncomeClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onQuickAddWithType(TransactionType.INCOME)
+                },
+                onTransferClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onQuickAddWithType(TransactionType.TRANSFER)
+                },
+                onBudgetClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    showBudgetDialog = true
+                },
+            )
+        }
+
+        // Today's Spending Card with Live Mini 7-Day Sparkline (tap to open Reports)
         item(key = "today_spending_card", contentType = "today_spending") {
             TodaySpendingCard(
                 todayExpense = uiState.todayExpense,
                 todayIncome = uiState.todayIncome,
                 todayTransactionCount = uiState.todayTransactionCount,
                 dailyAverageExpense = uiState.dailyAverageExpense,
+                lastSevenDaysBars = uiState.lastSevenDaysBars,
                 currencyCode = uiState.currencyCode,
                 isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
-                onScanReceiptClick = {
+                onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onScanReceiptClick()
+                    onOpenReports()
                 },
             )
         }
 
-        // Safe-to-Spend Card (only shown when budget exists, per SPEC.md Section 6.2)
+        // Safe-to-Spend Card with Progress Bar (or compact 1-tap Budget Setup Prompt when no budget yet)
         if (uiState.safeToSpend != null) {
             item(key = "safe_to_spend_card", contentType = "safe_to_spend") {
                 SafeToSpendCard(
                     safeToSpend = uiState.safeToSpend!!,
                     burnRate = uiState.burnRate,
+                    periodExpense = uiState.periodExpense,
+                    totalMonthlyBudget = uiState.totalMonthlyBudget,
+                    budgetProgressPercent = uiState.budgetProgressPercent,
                     currencyCode = uiState.currencyCode,
                     isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showBudgetDialog = true
+                    },
+                )
+            }
+        } else {
+            item(key = "budget_prompt_card", contentType = "budget_prompt") {
+                BudgetSetupPromptCard(
+                    onSetupClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showBudgetDialog = true
+                    },
                 )
             }
         }
 
-        // Upcoming Recurring Bills Banner (only when bills due within 3 days, per SPEC.md Section 6.2)
+        // Upcoming Recurring Bills Banner (only when bills due within 3 days)
         if (uiState.upcomingBills.isNotEmpty()) {
             item(key = "upcoming_bills_banner", contentType = "upcoming_bills") {
                 UpcomingBillsBanner(
@@ -207,17 +283,31 @@ fun HomeScreen(
             }
         }
 
-        // Quick Presets Row (1-tap recording + 4-second Undo)
+        // Quick Presets Row (uniform 58dp height, 1-tap record + long-press to delete)
         item(key = "quick_presets_section", contentType = "presets_row") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.home_presets_section_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_presets_section_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    if (uiState.presets.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.home_presets_hint_long_press),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
 
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     items(
                         items = uiState.presets,
@@ -232,18 +322,29 @@ fun HomeScreen(
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 viewModel.triggerPreset(presetItem.preset)
                             },
+                            onLongClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                presetPendingDelete = presetItem
+                            },
                         )
                     }
 
                     item(key = "preset_add_chip", contentType = "add_preset_chip") {
                         Surface(
-                            onClick = { showAddPresetDialog = true },
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showAddPresetDialog = true
+                            },
+                            modifier = Modifier.height(58.dp),
                             shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                            ),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
@@ -265,80 +366,147 @@ fun HomeScreen(
             }
         }
 
-        // Compact Wallets Row
+        // Responsive Wallets Section (edge-to-edge 2-col row for <=2 wallets, scrollable row for 3+)
         if (uiState.wallets.isNotEmpty()) {
             item(key = "wallets_strip_section", contentType = "wallets_strip") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.home_wallets_section_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        items(
-                            items = uiState.wallets,
-                            key = { "wallet_${it.wallet.id}" },
-                            contentType = { "wallet_chip" },
-                        ) { walletItem ->
-                            CompactWalletCard(
-                                item = walletItem,
-                                isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
-                            )
+                        Text(
+                            text = stringResource(R.string.home_wallets_section_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            text = stringResource(R.string.home_wallets_tap_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    if (uiState.wallets.size <= 2) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            uiState.wallets.forEach { walletItem ->
+                                CompactWalletCard(
+                                    item = walletItem,
+                                    totalPositiveBalance = uiState.totalPositiveWalletBalance,
+                                    isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onWalletClick(walletItem.wallet.id)
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    } else {
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            items(
+                                items = uiState.wallets,
+                                key = { "wallet_${it.wallet.id}" },
+                                contentType = { "wallet_chip" },
+                            ) { walletItem ->
+                                CompactWalletCard(
+                                    item = walletItem,
+                                    totalPositiveBalance = uiState.totalPositiveWalletBalance,
+                                    isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onWalletClick(walletItem.wallet.id)
+                                    },
+                                    modifier = Modifier.widthIn(min = 164.dp),
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Recent Transactions Header + "See all"
-        item(key = "recent_section_header", contentType = "section_header") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.home_recent_section_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                if (uiState.recentTransactions.isNotEmpty()) {
-                    TextButton(onClick = onSeeAllTransactions) {
-                        Text(text = stringResource(R.string.home_see_all))
+        // Recent Transactions (grouped clean card with inset dividers and compact section header)
+        item(key = "recent_transactions_section", contentType = "recent_group") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_recent_section_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    if (uiState.recentTransactions.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(onClick = onSeeAllTransactions)
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_see_all),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
                     }
                 }
-            }
-        }
 
-        if (uiState.recentTransactions.isEmpty()) {
-            item(key = "recent_empty_state", contentType = "empty_state") {
-                Card(
-                    shape = MaterialTheme.shapes.medium,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                ) {
-                    EmptyState(
-                        icon = Icons.AutoMirrored.Rounded.ReceiptLong,
-                        title = stringResource(R.string.home_empty_transactions_title),
-                        subtitle = stringResource(R.string.home_empty_transactions_subtitle),
-                    )
+                if (uiState.recentTransactions.isEmpty()) {
+                    Card(
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        EmptyState(
+                            icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                            title = stringResource(R.string.home_empty_transactions_title),
+                            subtitle = stringResource(R.string.home_empty_transactions_subtitle),
+                        )
+                    }
+                } else {
+                    Card(
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            uiState.recentTransactions.forEachIndexed { index, details ->
+                                TransactionRowItem(
+                                    details = details,
+                                    currencyCode = uiState.currencyCode,
+                                    isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
+                                    showDateInSubtitle = true,
+                                    showCardContainer = false,
+                                    onClick = { onEditTransaction(details.transaction.id) },
+                                )
+                                if (index < uiState.recentTransactions.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(start = 68.dp, end = 14.dp),
+                                        thickness = 0.6.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-            }
-        } else {
-            items(
-                items = uiState.recentTransactions,
-                key = { "recent_tx_${it.transaction.id}" },
-                contentType = { "recent_transaction" },
-            ) { details ->
-                TransactionRowItem(
-                    details = details,
-                    currencyCode = uiState.currencyCode,
-                    isPrivacyModeEnabled = uiState.isPrivacyModeEnabled,
-                    showDateInSubtitle = true,
-                    onClick = { onEditTransaction(details.transaction.id) },
-                )
             }
         }
     }
@@ -354,6 +522,443 @@ fun HomeScreen(
             },
         )
     }
+
+    if (showBudgetDialog) {
+        SetBudgetDialog(
+            currencyCode = uiState.currencyCode,
+            expenseCategories = uiState.expenseCategories,
+            onDismiss = { showBudgetDialog = false },
+            onSave = { categoryId, amountLimit, autoRenew ->
+                viewModel.saveBudget(categoryId, amountLimit, autoRenew)
+                showBudgetDialog = false
+            },
+        )
+    }
+
+    presetPendingDelete?.let { item ->
+        AlertDialog(
+            onDismissRequest = { presetPendingDelete = null },
+            title = { Text(stringResource(R.string.home_preset_delete_title)) },
+            text = {
+                Text(stringResource(R.string.home_preset_delete_message, item.preset.label))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteQuickPreset(item.preset.id)
+                        presetPendingDelete = null
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.dialog_delete),
+                        color = AppTheme.extendedColors.expenseRed,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { presetPendingDelete = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun HomeHeader(
+    cycle: BillingCycleRange,
+    cycleStartDay: Int,
+    daysRemaining: Int,
+    isPrivacyModeEnabled: Boolean,
+    onSearchClick: () -> Unit,
+    onTogglePrivacy: () -> Unit,
+) {
+    val locale = Locale.getDefault()
+    val cycleTitle = if (cycleStartDay == 1) {
+        val monthDisplay = if (locale.language.equals("vi", ignoreCase = true)) {
+            cycle.anchorMonth.monthValue.toString()
+        } else {
+            cycle.anchorMonth.month.getDisplayName(TextStyle.FULL, locale)
+        }
+        stringResource(R.string.home_cycle_month_label, monthDisplay, cycle.anchorMonth.year)
+    } else {
+        stringResource(
+            R.string.home_cycle_range_label,
+            cycle.startDate.format(ShortDayMonthFormatter),
+            cycle.endDate.format(ShortDayMonthFormatter),
+        )
+    }
+
+    val cycleCountdown = stringResource(
+        R.string.home_cycle_countdown,
+        cycle.startDate.format(ShortDayMonthFormatter),
+        cycle.endDate.format(ShortDayMonthFormatter),
+        daysRemaining,
+    )
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = cycleTitle,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = cycleCountdown,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HeaderCircleIconButton(
+                icon = Icons.Rounded.Search,
+                contentDescription = stringResource(R.string.home_search_cd),
+                onClick = onSearchClick,
+            )
+            HeaderCircleIconButton(
+                icon = if (isPrivacyModeEnabled) {
+                    Icons.Rounded.VisibilityOff
+                } else {
+                    Icons.Rounded.Visibility
+                },
+                contentDescription = stringResource(R.string.home_privacy_toggle_cd),
+                onClick = onTogglePrivacy,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeaderCircleIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(40.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TotalBalanceCard(
+    totalBalance: Long,
+    periodIncome: Long,
+    periodExpense: Long,
+    periodNetFlow: Long,
+    currencyCode: String,
+    isPrivacyModeEnabled: Boolean,
+) {
+    val extendedColors = AppTheme.extendedColors
+    val heroGradient = Brush.linearGradient(
+        colors = listOf(
+            extendedColors.heroGradientStart,
+            extendedColors.heroGradientEnd,
+        ),
+    )
+    val netFormatted = if (isPrivacyModeEnabled) {
+        stringResource(R.string.common_masked_amount)
+    } else {
+        MoneyFormatter.format(
+            amountMinorUnits = periodNetFlow,
+            currencyCode = currencyCode,
+            showPlusSign = periodNetFlow > 0L,
+        )
+    }
+    val netDotColor = if (periodNetFlow >= 0L) HeroIncomeTint else HeroExpenseTint
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.Transparent,
+        shadowElevation = 2.dp,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(heroGradient),
+        ) {
+            // Subtle translucent decorative arcs for premium depth
+            Canvas(modifier = Modifier.matchParentSize()) {
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.06f),
+                    radius = size.height * 0.72f,
+                    center = Offset(size.width * 0.94f, size.height * 0.08f),
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.04f),
+                    radius = size.height * 0.48f,
+                    center = Offset(size.width * 0.72f, size.height * 0.96f),
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_total_balance),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White.copy(alpha = 0.82f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+
+                        // Net cashflow badge for current billing cycle
+                        Surface(
+                            color = Color.White.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.18f)),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(netDotColor),
+                                )
+                                Text(
+                                    text = stringResource(R.string.home_net_flow_label, netFormatted),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFeatureSettings = "tnum",
+                                        fontWeight = FontWeight.SemiBold,
+                                    ),
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+
+                    MoneyText(
+                        amountMinorUnits = totalBalance,
+                        currencyCode = currencyCode,
+                        isHidden = isPrivacyModeEnabled,
+                        style = MaterialTheme.typography.displaySmall,
+                        color = Color.White,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    HeroSummaryTile(
+                        label = stringResource(R.string.home_income_label),
+                        amountMinorUnits = periodIncome,
+                        currencyCode = currencyCode,
+                        isPrivacyModeEnabled = isPrivacyModeEnabled,
+                        icon = Icons.Rounded.ArrowDownward,
+                        iconTint = HeroIncomeTint,
+                        modifier = Modifier.weight(1f),
+                    )
+                    HeroSummaryTile(
+                        label = stringResource(R.string.home_expense_label),
+                        amountMinorUnits = periodExpense,
+                        currencyCode = currencyCode,
+                        isPrivacyModeEnabled = isPrivacyModeEnabled,
+                        icon = Icons.Rounded.ArrowUpward,
+                        iconTint = HeroExpenseTint,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroSummaryTile(
+    label: String,
+    amountMinorUnits: Long,
+    currencyCode: String,
+    isPrivacyModeEnabled: Boolean,
+    icon: ImageVector,
+    iconTint: Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        color = Color.White.copy(alpha = 0.14f),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.16f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(iconTint.copy(alpha = 0.22f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.8f),
+                    maxLines = 1,
+                )
+                MoneyText(
+                    amountMinorUnits = amountMinorUnits,
+                    currencyCode = currencyCode,
+                    isHidden = isPrivacyModeEnabled,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickActionsCard(
+    onScanReceiptClick: () -> Unit,
+    onAddIncomeClick: () -> Unit,
+    onTransferClick: () -> Unit,
+    onBudgetClick: () -> Unit,
+) {
+    val extendedColors = AppTheme.extendedColors
+
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.Top,
+        ) {
+            QuickActionButton(
+                icon = Icons.Rounded.DocumentScanner,
+                label = stringResource(R.string.home_action_scan_receipt),
+                iconTint = MaterialTheme.colorScheme.primary,
+                iconBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                onClick = onScanReceiptClick,
+                modifier = Modifier.weight(1f),
+            )
+            QuickActionButton(
+                icon = Icons.Rounded.ArrowDownward,
+                label = stringResource(R.string.home_action_add_income),
+                iconTint = extendedColors.incomeGreen,
+                iconBg = extendedColors.incomeContainer.copy(alpha = 0.72f),
+                onClick = onAddIncomeClick,
+                modifier = Modifier.weight(1f),
+            )
+            QuickActionButton(
+                icon = Icons.Rounded.SwapHoriz,
+                label = stringResource(R.string.home_action_transfer),
+                iconTint = extendedColors.transferBlue,
+                iconBg = extendedColors.transferContainer.copy(alpha = 0.72f),
+                onClick = onTransferClick,
+                modifier = Modifier.weight(1f),
+            )
+            QuickActionButton(
+                icon = Icons.Rounded.PieChart,
+                label = stringResource(R.string.home_action_budget),
+                iconTint = extendedColors.warningAmber,
+                iconBg = extendedColors.warningContainer.copy(alpha = 0.72f),
+                onClick = onBudgetClick,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickActionButton(
+    icon: ImageVector,
+    label: String,
+    iconTint: Color,
+    iconBg: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(iconBg),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = iconTint,
+                modifier = Modifier.size(21.dp),
+            )
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
@@ -362,9 +967,10 @@ private fun TodaySpendingCard(
     todayIncome: Long,
     todayTransactionCount: Int,
     dailyAverageExpense: Long,
+    lastSevenDaysBars: List<DailyBarData>,
     currencyCode: String,
     isPrivacyModeEnabled: Boolean,
-    onScanReceiptClick: () -> Unit,
+    onClick: () -> Unit,
 ) {
     val extendedColors = AppTheme.extendedColors
     val avgFormatted = if (isPrivacyModeEnabled) {
@@ -373,81 +979,85 @@ private fun TodaySpendingCard(
         MoneyFormatter.format(dailyAverageExpense, currencyCode)
     }
 
+    val (badgeLabelRes, badgeTint, badgeBg) = when {
+        todayExpense == 0L -> Triple(
+            R.string.home_today_status_zero,
+            MaterialTheme.colorScheme.onSurfaceVariant,
+            MaterialTheme.colorScheme.surfaceVariant,
+        )
+        dailyAverageExpense > 0L && todayExpense > dailyAverageExpense -> Triple(
+            R.string.home_today_status_high,
+            extendedColors.expenseRed,
+            extendedColors.expenseContainer.copy(alpha = 0.72f),
+        )
+        else -> Triple(
+            R.string.home_today_status_normal,
+            extendedColors.incomeGreen,
+            extendedColors.incomeContainer.copy(alpha = 0.72f),
+        )
+    }
+
     Card(
+        onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(AppSpacing.CardPadding),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(extendedColors.expenseContainer.copy(alpha = 0.65f)),
-                    contentAlignment = Alignment.Center,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Today,
                         contentDescription = null,
                         tint = extendedColors.expenseRed,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(16.dp),
                     )
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
                     Text(
                         text = stringResource(R.string.home_today_spending_title),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
-                    MoneyText(
-                        amountMinorUnits = todayExpense,
-                        currencyCode = currencyCode,
-                        isHidden = isPrivacyModeEnabled,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = if (todayExpense > 0L) {
-                            extendedColors.expenseRed
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                    )
+                    Surface(
+                        color = badgeBg,
+                        shape = RoundedCornerShape(6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(badgeLabelRes),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = badgeTint,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            maxLines = 1,
+                        )
+                    }
                 }
 
-                FilledTonalButton(
-                    onClick = onScanReceiptClick,
-                    shape = MaterialTheme.shapes.small,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DocumentScanner,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = " ${stringResource(R.string.home_scan_receipt_button)}",
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-            }
+                MoneyText(
+                    amountMinorUnits = todayExpense,
+                    currencyCode = currencyCode,
+                    isHidden = isPrivacyModeEnabled,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = if (todayExpense > 0L) {
+                        extendedColors.expenseRed
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
                 Text(
                     text = if (todayTransactionCount > 0) {
                         stringResource(R.string.home_today_tx_count, todayTransactionCount)
@@ -456,9 +1066,21 @@ private fun TodaySpendingCard(
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_daily_average_label, avgFormatted),
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     if (todayIncome > 0L) {
                         val incText = if (isPrivacyModeEnabled) {
                             stringResource(R.string.common_masked_amount)
@@ -467,16 +1089,112 @@ private fun TodaySpendingCard(
                         }
                         Text(
                             text = stringResource(R.string.home_today_income_chip, incText),
-                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFeatureSettings = "tnum",
+                                fontWeight = FontWeight.SemiBold,
+                            ),
                             color = extendedColors.incomeGreen,
+                            maxLines = 1,
                         )
                     }
+                }
+            }
+
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
                     Text(
-                        text = stringResource(R.string.home_daily_average_label, avgFormatted),
-                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = stringResource(R.string.home_sparkline_caption),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp),
                     )
                 }
+
+                MiniSevenDaySparkline(
+                    bars = lastSevenDaysBars,
+                    averageExpense = dailyAverageExpense,
+                    modifier = Modifier
+                        .width(96.dp)
+                        .height(48.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BudgetSetupPromptCard(
+    onSetupClick: () -> Unit,
+) {
+    Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Shield,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.home_budget_prompt_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.home_budget_prompt_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            FilledTonalButton(
+                onClick = onSetupClick,
+                shape = MaterialTheme.shapes.small,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.home_budget_prompt_action),
+                    style = MaterialTheme.typography.labelMedium,
+                )
             }
         }
     }
@@ -486,8 +1204,12 @@ private fun TodaySpendingCard(
 private fun SafeToSpendCard(
     safeToSpend: SafeToSpendResult,
     burnRate: BurnRateResult?,
+    periodExpense: Long,
+    totalMonthlyBudget: Long,
+    budgetProgressPercent: Int,
     currencyCode: String,
     isPrivacyModeEnabled: Boolean,
+    onClick: () -> Unit,
 ) {
     val extendedColors = AppTheme.extendedColors
     val (statusLabelRes, statusColor, statusBg) = when (burnRate?.status ?: BurnRateStatus.SAFE) {
@@ -508,82 +1230,139 @@ private fun SafeToSpendCard(
         )
     }
 
-    val remainingText = if (isPrivacyModeEnabled) {
+    val barColor = when {
+        budgetProgressPercent < 75 -> extendedColors.incomeGreen
+        budgetProgressPercent <= 95 -> extendedColors.warningAmber
+        else -> extendedColors.expenseRed
+    }
+
+    val spentText = if (isPrivacyModeEnabled) {
         stringResource(R.string.common_masked_amount)
     } else {
-        MoneyFormatter.format(safeToSpend.remainingBudget, currencyCode)
+        MoneyFormatter.format(periodExpense, currencyCode)
+    }
+    val budgetText = if (isPrivacyModeEnabled) {
+        stringResource(R.string.common_masked_amount)
+    } else {
+        MoneyFormatter.format(totalMonthlyBudget, currencyCode)
     }
 
     Card(
+        onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(AppSpacing.CardPadding),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(statusBg.copy(alpha = 0.7f)),
-                contentAlignment = Alignment.Center,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Shield,
-                    contentDescription = null,
-                    tint = statusColor,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(statusBg.copy(alpha = 0.7f)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = stringResource(R.string.home_safe_to_spend_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Icon(
+                        imageVector = Icons.Rounded.Shield,
+                        contentDescription = null,
+                        tint = statusColor,
+                        modifier = Modifier.size(20.dp),
                     )
-                    Surface(
-                        color = statusBg.copy(alpha = 0.75f),
-                        shape = RoundedCornerShape(8.dp),
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = stringResource(statusLabelRes),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = statusColor,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            text = stringResource(R.string.home_safe_to_spend_title),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Surface(
+                            color = statusBg.copy(alpha = 0.75f),
+                            shape = RoundedCornerShape(8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(statusLabelRes),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = statusColor,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        MoneyText(
+                            amountMinorUnits = safeToSpend.safeToSpendPerDay,
+                            currencyCode = currencyCode,
+                            isHidden = isPrivacyModeEnabled,
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.home_safe_per_day_suffix),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 2.dp),
                         )
                     }
                 }
+            }
 
-                MoneyText(
-                    amountMinorUnits = safeToSpend.safeToSpendPerDay,
-                    currencyCode = currencyCode,
-                    isHidden = isPrivacyModeEnabled,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+            LinearProgressIndicator(
+                progress = { (budgetProgressPercent / 100f).coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(7.dp)
+                    .clip(RoundedCornerShape(4.dp)),
+                color = barColor,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                strokeCap = StrokeCap.Round,
+            )
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     text = stringResource(
-                        R.string.home_safe_to_spend_remaining,
-                        remainingText,
-                        safeToSpend.remainingDays,
+                        R.string.home_budget_spent_ratio,
+                        spentText,
+                        budgetText,
+                        budgetProgressPercent,
                     ),
-                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.home_budget_days_left, safeToSpend.remainingDays),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFeatureSettings = "tnum",
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = barColor,
                 )
             }
         }
@@ -686,175 +1465,6 @@ private fun UpcomingBillsBanner(
 }
 
 @Composable
-private fun HomeHeader(
-    cycle: BillingCycleRange,
-    cycleStartDay: Int,
-    isPrivacyModeEnabled: Boolean,
-    onTogglePrivacy: () -> Unit,
-) {
-    val locale = Locale.getDefault()
-    val cycleTitle = if (cycleStartDay == 1) {
-        val monthDisplay = if (locale.language.equals("vi", ignoreCase = true)) {
-            cycle.anchorMonth.monthValue.toString()
-        } else {
-            cycle.anchorMonth.month.getDisplayName(TextStyle.FULL, locale)
-        }
-        stringResource(R.string.home_cycle_month_label, monthDisplay, cycle.anchorMonth.year)
-    } else {
-        stringResource(
-            R.string.home_cycle_range_label,
-            cycle.startDate.format(ShortDayMonthFormatter),
-            cycle.endDate.format(ShortDayMonthFormatter),
-        )
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = cycleTitle,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            Text(
-                text = stringResource(R.string.home_cycle_subtitle, cycleStartDay),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        IconButton(onClick = onTogglePrivacy) {
-            Icon(
-                imageVector = if (isPrivacyModeEnabled) {
-                    Icons.Rounded.VisibilityOff
-                } else {
-                    Icons.Rounded.Visibility
-                },
-                contentDescription = stringResource(R.string.home_privacy_toggle_cd),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun TotalBalanceCard(
-    totalBalance: Long,
-    periodIncome: Long,
-    periodExpense: Long,
-    currencyCode: String,
-    isPrivacyModeEnabled: Boolean,
-) {
-    val extendedColors = AppTheme.extendedColors
-
-    Card(
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(R.string.home_total_balance),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f),
-                )
-                MoneyText(
-                    amountMinorUnits = totalBalance,
-                    currencyCode = currencyCode,
-                    isHidden = isPrivacyModeEnabled,
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SummaryMiniTile(
-                    label = stringResource(R.string.home_income_label),
-                    amountMinorUnits = periodIncome,
-                    currencyCode = currencyCode,
-                    isPrivacyModeEnabled = isPrivacyModeEnabled,
-                    icon = Icons.Rounded.ArrowDownward,
-                    accentColor = extendedColors.incomeGreen,
-                    modifier = Modifier.weight(1f),
-                )
-                SummaryMiniTile(
-                    label = stringResource(R.string.home_expense_label),
-                    amountMinorUnits = periodExpense,
-                    currencyCode = currencyCode,
-                    isPrivacyModeEnabled = isPrivacyModeEnabled,
-                    icon = Icons.Rounded.ArrowUpward,
-                    accentColor = extendedColors.expenseRed,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SummaryMiniTile(
-    label: String,
-    amountMinorUnits: Long,
-    currencyCode: String,
-    isPrivacyModeEnabled: Boolean,
-    icon: ImageVector,
-    accentColor: Color,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-        shape = RoundedCornerShape(12.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(accentColor.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(16.dp),
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                MoneyText(
-                    amountMinorUnits = amountMinorUnits,
-                    currencyCode = currencyCode,
-                    isHidden = isPrivacyModeEnabled,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun DriveBackupInviteBanner(
     onDismiss: () -> Unit,
 ) {
@@ -901,12 +1511,14 @@ private fun DriveBackupInviteBanner(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun QuickPresetChipCard(
     item: QuickPresetWithDetails,
     currencyCode: String,
     isPrivacyModeEnabled: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     val accent = AppIconMapper.parseHexColor(
         hex = item.category?.colorHex ?: "#0F766E",
@@ -914,19 +1526,25 @@ private fun QuickPresetChipCard(
     )
 
     Surface(
-        onClick = onClick,
+        modifier = Modifier
+            .height(58.dp)
+            .clip(MaterialTheme.shapes.small)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
                     .background(accent.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
@@ -935,15 +1553,16 @@ private fun QuickPresetChipCard(
                     imageVector = AppIconMapper.iconFor(item.category?.iconName ?: "category"),
                     contentDescription = null,
                     tint = accent,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(17.dp),
                 )
             }
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = item.preset.label,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 MoneyText(
                     amountMinorUnits = item.preset.amount,
@@ -960,51 +1579,78 @@ private fun QuickPresetChipCard(
 @Composable
 private fun CompactWalletCard(
     item: WalletWithBalance,
+    totalPositiveBalance: Long,
     isPrivacyModeEnabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val accent = AppIconMapper.parseHexColor(item.wallet.colorHex)
+    val shareFraction = if (totalPositiveBalance > 0L && item.currentBalance > 0L) {
+        (item.currentBalance.toDouble() / totalPositiveBalance.toDouble()).toFloat().coerceIn(0f, 1f)
+    } else {
+        0f
+    }
 
     Card(
-        modifier = Modifier.widthIn(min = 156.dp),
+        onClick = onClick,
+        modifier = modifier,
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(accent.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(
-                    imageVector = AppIconMapper.iconFor(item.wallet.iconName),
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(18.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(accent.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = AppIconMapper.iconFor(item.wallet.iconName),
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = item.wallet.name,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    MoneyText(
+                        amountMinorUnits = item.currentBalance,
+                        currencyCode = item.wallet.currencyCode,
+                        isHidden = isPrivacyModeEnabled,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
-            Column {
-                Text(
-                    text = item.wallet.name,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                MoneyText(
-                    amountMinorUnits = item.currentBalance,
-                    currencyCode = item.wallet.currencyCode,
-                    isHidden = isPrivacyModeEnabled,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
+
+            // Subtle balance share indicator bar
+            LinearProgressIndicator(
+                progress = { if (isPrivacyModeEnabled) 0f else shareFraction },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.5.dp)
+                    .clip(RoundedCornerShape(2.dp)),
+                color = accent,
+                trackColor = accent.copy(alpha = 0.14f),
+                strokeCap = StrokeCap.Round,
+            )
         }
     }
 }

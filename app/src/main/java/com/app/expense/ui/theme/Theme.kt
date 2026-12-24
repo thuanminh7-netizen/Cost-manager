@@ -19,6 +19,10 @@ data class ExtendedColors(
     val expenseContainer: Color,
     val warningAmber: Color,
     val warningContainer: Color,
+    val transferBlue: Color,
+    val transferContainer: Color,
+    val heroGradientStart: Color,
+    val heroGradientEnd: Color,
 )
 
 private val LightExtendedColors = ExtendedColors(
@@ -28,6 +32,10 @@ private val LightExtendedColors = ExtendedColors(
     expenseContainer = ExpenseContainerLight,
     warningAmber = WarningAmberLight,
     warningContainer = WarningContainerLight,
+    transferBlue = TransferBlueLight,
+    transferContainer = TransferContainerLight,
+    heroGradientStart = HeroGradientStartLight,
+    heroGradientEnd = HeroGradientEndLight,
 )
 
 private val DarkExtendedColors = ExtendedColors(
@@ -37,6 +45,10 @@ private val DarkExtendedColors = ExtendedColors(
     expenseContainer = ExpenseContainerDark,
     warningAmber = WarningAmberDark,
     warningContainer = WarningContainerDark,
+    transferBlue = TransferBlueDark,
+    transferContainer = TransferContainerDark,
+    heroGradientStart = HeroGradientStartDark,
+    heroGradientEnd = HeroGradientEndDark,
 )
 
 val LocalExtendedColors = staticCompositionLocalOf { LightExtendedColors }

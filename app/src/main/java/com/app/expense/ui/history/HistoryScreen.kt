@@ -89,6 +89,8 @@ private val FullDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("
 @Composable
 fun HistoryScreen(
     contentPadding: PaddingValues,
+    initialWalletFilterId: Long? = null,
+    onInitialWalletFilterConsumed: () -> Unit = {},
     onEditTransaction: (Long) -> Unit,
     onShowUndoSnackbar: (message: String, onUndo: () -> Unit) -> Unit,
     viewModel: HistoryViewModel = hiltViewModel(),
@@ -99,6 +101,13 @@ fun HistoryScreen(
 
     var showWalletFilterDialog by remember { mutableStateOf(false) }
     var showCategoryFilterDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(initialWalletFilterId) {
+        if (initialWalletFilterId != null) {
+            viewModel.onSelectWallet(initialWalletFilterId)
+            onInitialWalletFilterConsumed()
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->

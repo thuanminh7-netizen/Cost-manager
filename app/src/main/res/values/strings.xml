@@ -174,12 +174,34 @@
     <string name="history_swipe_delete_cd">Delete transaction</string>
 
     <!-- Home Daily Spending, Safe-to-Spend & Upcoming Bills -->
+    <string name="home_cycle_countdown">Cycle %1$s – %2$s • %3$d days left</string>
+    <string name="home_search_cd">Search transactions</string>
+    <string name="home_net_flow_label">Net: %1$s</string>
+    <string name="home_action_scan_receipt">Scan bill</string>
+    <string name="home_action_add_income">Income</string>
+    <string name="home_action_transfer">Transfer</string>
+    <string name="home_action_budget">Budget</string>
     <string name="home_today_spending_title">Today\'s spending</string>
+    <string name="home_today_status_zero">None yet</string>
+    <string name="home_today_status_normal">Within avg</string>
+    <string name="home_today_status_high">Above avg</string>
+    <string name="home_sparkline_caption">7-day trend</string>
     <string name="home_today_tx_count">%1$d transactions today</string>
     <string name="home_today_no_tx">No expenses recorded today</string>
     <string name="home_today_income_chip">In: %1$s</string>
     <string name="home_daily_average_label">Cycle avg: %1$s/day</string>
     <string name="home_scan_receipt_button">Scan receipt</string>
+    <string name="home_budget_prompt_title">Set monthly budget</string>
+    <string name="home_budget_prompt_subtitle">Unlock daily safe-to-spend limits &amp; pace alerts</string>
+    <string name="home_budget_prompt_action">Set now</string>
+    <string name="home_budget_saved_snackbar">Monthly budget updated</string>
+    <string name="home_budget_spent_ratio">Spent %1$s / %2$s (%3$d%%)</string>
+    <string name="home_budget_days_left">%1$d days left</string>
+    <string name="home_safe_per_day_suffix">/ day</string>
+    <string name="home_presets_hint_long_press">Hold to delete</string>
+    <string name="home_preset_delete_title">Delete quick preset?</string>
+    <string name="home_preset_delete_message">Remove \"%1$s\" from your 1-tap quick presets?</string>
+    <string name="home_wallets_tap_hint">Tap to filter</string>
     <string name="home_safe_to_spend_title">Safe to spend today</string>
     <string name="home_safe_to_spend_per_day">%1$s / day</string>
     <string name="home_safe_to_spend_remaining">%1$s left for %2$d days</string>

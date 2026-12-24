@@ -174,12 +174,34 @@
     <string name="history_swipe_delete_cd">Xóa giao dịch</string>
 
     <!-- Home Daily Spending, Safe-to-Spend & Upcoming Bills -->
+    <string name="home_cycle_countdown">Kỳ %1$s – %2$s • Còn %3$d ngày</string>
+    <string name="home_search_cd">Tìm kiếm giao dịch</string>
+    <string name="home_net_flow_label">Kỳ này: %1$s</string>
+    <string name="home_action_scan_receipt">Quét hóa đơn</string>
+    <string name="home_action_add_income">Ghi thu</string>
+    <string name="home_action_transfer">Chuyển ví</string>
+    <string name="home_action_budget">Ngân sách</string>
     <string name="home_today_spending_title">Chi tiêu hôm nay</string>
+    <string name="home_today_status_zero">Chưa chi</string>
+    <string name="home_today_status_normal">Ổn định</string>
+    <string name="home_today_status_high">Cao hơn TB</string>
+    <string name="home_sparkline_caption">7 ngày qua</string>
     <string name="home_today_tx_count">%1$d giao dịch hôm nay</string>
     <string name="home_today_no_tx">Hôm nay chưa có khoản chi nào</string>
     <string name="home_today_income_chip">Thu: %1$s</string>
     <string name="home_daily_average_label">TB kỳ này: %1$s/ngày</string>
     <string name="home_scan_receipt_button">Quét ảnh hóa đơn</string>
+    <string name="home_budget_prompt_title">Đặt ngân sách tháng</string>
+    <string name="home_budget_prompt_subtitle">Xem hạn mức chi an toàn mỗi ngày &amp; cảnh báo tốc độ</string>
+    <string name="home_budget_prompt_action">Thiết lập</string>
+    <string name="home_budget_saved_snackbar">Đã lưu ngân sách tháng</string>
+    <string name="home_budget_spent_ratio">Đã chi %1$s / %2$s (%3$d%%)</string>
+    <string name="home_budget_days_left">Còn %1$d ngày</string>
+    <string name="home_safe_per_day_suffix">/ ngày</string>
+    <string name="home_presets_hint_long_press">Nhấn giữ để xóa</string>
+    <string name="home_preset_delete_title">Xóa mẫu nhập nhanh?</string>
+    <string name="home_preset_delete_message">Bạn có muốn xóa mẫu \"%1$s\" khỏi danh sách nhập nhanh không?</string>
+    <string name="home_wallets_tap_hint">Chạm để xem sổ</string>
     <string name="home_safe_to_spend_title">Hạn mức an toàn hôm nay</string>
     <string name="home_safe_to_spend_per_day">%1$s / ngày</string>
     <string name="home_safe_to_spend_remaining">Còn %1$s cho %2$d ngày</string>

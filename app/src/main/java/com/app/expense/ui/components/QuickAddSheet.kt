@@ -106,6 +106,7 @@ private val ChipDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("
 @Composable
 fun QuickAddBottomSheet(
     editingTransactionId: Long?,
+    initialType: TransactionType = TransactionType.EXPENSE,
     autoLaunchReceiptPicker: Boolean = false,
     onDismiss: () -> Unit,
     onSaved: (isEdit: Boolean) -> Unit,
@@ -130,11 +131,11 @@ fun QuickAddBottomSheet(
         }
     }
 
-    LaunchedEffect(editingTransactionId) {
+    LaunchedEffect(editingTransactionId, initialType) {
         if (editingTransactionId != null) {
             viewModel.prepareForEdit(editingTransactionId)
         } else {
-            viewModel.prepareForCreate()
+            viewModel.prepareForCreate(initialType)
         }
     }
 

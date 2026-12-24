@@ -23,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.app.expense.R
+import com.app.expense.domain.model.TransactionType
 import com.app.expense.ui.components.QuickAddBottomSheet
 import com.app.expense.ui.history.HistoryScreen
 import com.app.expense.ui.home.HomeScreen
@@ -83,7 +84,9 @@ private fun MainNavigationShell(
 
     var isQuickAddVisible by rememberSaveable { mutableStateOf(false) }
     var editingTransactionId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var quickAddInitialType by rememberSaveable { mutableStateOf(TransactionType.EXPENSE) }
     var autoLaunchReceiptPicker by rememberSaveable { mutableStateOf(false) }
+    var pendingHistoryWalletId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     fun navigateToTab(tab: BottomNavTab) {
         tabNavController.navigate(tab.route) {
@@ -128,6 +131,7 @@ private fun MainNavigationShell(
                 onSelectTab = ::navigateToTab,
                 onQuickAddClick = {
                     editingTransactionId = null
+                    quickAddInitialType = TransactionType.EXPENSE
                     autoLaunchReceiptPicker = false
                     isQuickAddVisible = true
                 },
@@ -142,25 +146,45 @@ private fun MainNavigationShell(
             composable(BottomNavTab.HOME.route) {
                 HomeScreen(
                     contentPadding = innerPadding,
-                    onSeeAllTransactions = { navigateToTab(BottomNavTab.HISTORY) },
+                    onSeeAllTransactions = {
+                        pendingHistoryWalletId = null
+                        navigateToTab(BottomNavTab.HISTORY)
+                    },
+                    onOpenReports = { navigateToTab(BottomNavTab.REPORTS) },
+                    onWalletClick = { walletId ->
+                        pendingHistoryWalletId = walletId
+                        navigateToTab(BottomNavTab.HISTORY)
+                    },
+                    onQuickAddWithType = { type ->
+                        editingTransactionId = null
+                        quickAddInitialType = type
+                        autoLaunchReceiptPicker = false
+                        isQuickAddVisible = true
+                    },
                     onEditTransaction = { txId ->
                         editingTransactionId = txId
+                        quickAddInitialType = TransactionType.EXPENSE
                         autoLaunchReceiptPicker = false
                         isQuickAddVisible = true
                     },
                     onScanReceiptClick = {
                         editingTransactionId = null
+                        quickAddInitialType = TransactionType.EXPENSE
                         autoLaunchReceiptPicker = true
                         isQuickAddVisible = true
                     },
                     onShowUndoSnackbar = ::showUndoSnackbar,
+                    onShowInfoSnackbar = ::showInfoSnackbar,
                 )
             }
             composable(BottomNavTab.HISTORY.route) {
                 HistoryScreen(
                     contentPadding = innerPadding,
+                    initialWalletFilterId = pendingHistoryWalletId,
+                    onInitialWalletFilterConsumed = { pendingHistoryWalletId = null },
                     onEditTransaction = { txId ->
                         editingTransactionId = txId
+                        quickAddInitialType = TransactionType.EXPENSE
                         autoLaunchReceiptPicker = false
                         isQuickAddVisible = true
                     },
@@ -172,6 +196,7 @@ private fun MainNavigationShell(
                     contentPadding = innerPadding,
                     onEditTransaction = { txId ->
                         editingTransactionId = txId
+                        quickAddInitialType = TransactionType.EXPENSE
                         autoLaunchReceiptPicker = false
                         isQuickAddVisible = true
                     },
@@ -189,15 +214,18 @@ private fun MainNavigationShell(
     if (isQuickAddVisible) {
         QuickAddBottomSheet(
             editingTransactionId = editingTransactionId,
+            initialType = quickAddInitialType,
             autoLaunchReceiptPicker = autoLaunchReceiptPicker,
             onDismiss = {
                 isQuickAddVisible = false
                 editingTransactionId = null
+                quickAddInitialType = TransactionType.EXPENSE
                 autoLaunchReceiptPicker = false
             },
             onSaved = { isEdit ->
                 isQuickAddVisible = false
                 editingTransactionId = null
+                quickAddInitialType = TransactionType.EXPENSE
                 autoLaunchReceiptPicker = false
                 val msg = context.getString(
                     if (isEdit) R.string.quick_add_updated_snackbar else R.string.quick_add_saved_snackbar,
@@ -207,6 +235,7 @@ private fun MainNavigationShell(
             onDeleted = { deletedTx ->
                 isQuickAddVisible = false
                 editingTransactionId = null
+                quickAddInitialType = TransactionType.EXPENSE
                 autoLaunchReceiptPicker = false
                 showUndoSnackbar(context.getString(R.string.history_deleted_snackbar)) {
                     shellViewModel.restoreTransaction(deletedTx)

@@ -12,6 +12,7 @@ import com.app.expense.domain.model.RecurringRule
 import com.app.expense.domain.model.Transaction
 import com.app.expense.domain.model.TransactionWithDetails
 import com.app.expense.domain.model.WalletWithBalance
+import com.app.expense.ui.components.DailyBarData
 
 @Immutable
 data class UpcomingBillItem(
@@ -23,12 +24,18 @@ data class UpcomingBillItem(
 @Immutable
 data class HomeUiState(
     val totalBalance: Long = 0L,
+    val totalPositiveWalletBalance: Long = 0L,
     val periodIncome: Long = 0L,
     val periodExpense: Long = 0L,
+    val periodNetFlow: Long = 0L,
     val todayExpense: Long = 0L,
     val todayIncome: Long = 0L,
     val todayTransactionCount: Int = 0,
     val dailyAverageExpense: Long = 0L,
+    val lastSevenDaysBars: List<DailyBarData> = emptyList(),
+    val totalMonthlyBudget: Long = 0L,
+    val budgetProgressPercent: Int = 0,
+    val cycleDaysRemaining: Int = 1,
     val currencyCode: String = CurrencyCatalog.VND.code,
     val cycleStartDay: Int = 1,
     val currentCycle: BillingCycleRange = BillingCycleCalculator.forDate(),
@@ -55,4 +62,6 @@ sealed interface HomeEvent {
         val title: String,
         val transaction: Transaction,
     ) : HomeEvent
+
+    data object BudgetSaved : HomeEvent
 }

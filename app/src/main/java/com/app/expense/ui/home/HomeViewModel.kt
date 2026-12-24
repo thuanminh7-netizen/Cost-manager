@@ -13,6 +13,7 @@ import com.app.expense.domain.model.QuickPreset
 import com.app.expense.domain.model.QuickPresetWithDetails
 import com.app.expense.domain.model.RecurringRule
 import com.app.expense.domain.model.Transaction
+import com.app.expense.domain.model.TransactionType
 import com.app.expense.domain.model.TransactionWithDetails
 import com.app.expense.domain.model.WalletWithBalance
 import com.app.expense.domain.repository.BudgetRepository
@@ -26,6 +27,7 @@ import com.app.expense.domain.usecase.ApplyQuickPresetUseCase
 import com.app.expense.domain.usecase.DeleteTransactionUseCase
 import com.app.expense.domain.usecase.EnsureCycleBudgetsUseCase
 import com.app.expense.domain.usecase.RecordRecurringBillUseCase
+import com.app.expense.ui.components.DailyBarData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,8 +47,13 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
+import kotlin.math.roundToInt
+
+private val SparklineShortDayFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
+private val SparklineFullDayFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -54,7 +61,7 @@ class HomeViewModel @Inject constructor(
     walletRepository: WalletRepository,
     categoryRepository: CategoryRepository,
     transactionRepository: TransactionRepository,
-    budgetRepository: BudgetRepository,
+    private val budgetRepository: BudgetRepository,
     recurringRuleRepository: RecurringRuleRepository,
     private val quickPresetRepository: QuickPresetRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
@@ -89,16 +96,25 @@ class HomeViewModel @Inject constructor(
         }
 
     private val cycleContextFlow = currentCycleFlow.flatMapLatest { cycle ->
+        val today = LocalDate.now()
+        val zone = ZoneId.systemDefault()
+        val sevenDaysStartMillis = today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()
+        val queryStartMillis = minOf(cycle.startMillis, sevenDaysStartMillis)
+        val queryEndMillis = maxOf(
+            cycle.endMillis,
+            today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1L,
+        )
         combine(
             transactionRepository.observePeriodSummary(cycle.startMillis, cycle.endMillis),
-            transactionRepository.observeTransactionsInRange(cycle.startMillis, cycle.endMillis),
+            transactionRepository.observeTransactionsInRange(queryStartMillis, queryEndMillis),
             budgetRepository.observeBudgetsForPeriod(cycle.periodKey),
-        ) { summary, cycleTxs, budgets ->
+        ) { summary, windowTxs, budgets ->
             CycleAnalyticsBundle(
                 cycle = cycle,
                 totalIncome = summary.totalIncome,
                 totalExpense = summary.totalExpense,
-                cycleTransactions = cycleTxs,
+                cycleTransactions = windowTxs.filter { it.timestamp in cycle.startMillis..cycle.endMillis },
+                sevenDayWindowTransactions = windowTxs,
                 budgets = budgets,
             )
         }
@@ -136,6 +152,10 @@ class HomeViewModel @Inject constructor(
             .filter { it.wallet.includeInTotal }
             .fold(0L) { acc, item -> acc + item.currentBalance }
 
+        val totalPositiveWalletBalance = bundle.wallets
+            .filter { it.currentBalance > 0L }
+            .fold(0L) { acc, item -> acc + item.currentBalance }
+
         val presetsWithDetails = bundle.presets.map { preset ->
             QuickPresetWithDetails(
                 preset = preset,
@@ -157,6 +177,14 @@ class HomeViewModel @Inject constructor(
             .firstOrNull { it.categoryId == null }
             ?.amountLimit
             ?: cycleCtx.budgets.fold(0L) { acc, b -> acc + b.amountLimit }
+
+        val budgetProgressPercent = if (totalMonthlyBudget > 0L) {
+            ((cycleCtx.totalExpense.toDouble() / totalMonthlyBudget.toDouble()) * 100.0)
+                .roundToInt()
+                .coerceAtLeast(0)
+        } else {
+            0
+        }
 
         val today = LocalDate.now()
         val safeToSpend = safeToSpendCalculator.calculate(
@@ -182,15 +210,34 @@ class HomeViewModel @Inject constructor(
             if (tx.timestamp in todayStartMillis..todayEndMillis) {
                 todayTxCount++
                 when (tx.type) {
-                    com.app.expense.domain.model.TransactionType.EXPENSE -> todayExpense += tx.amount
-                    com.app.expense.domain.model.TransactionType.INCOME -> todayIncome += tx.amount
-                    com.app.expense.domain.model.TransactionType.TRANSFER -> Unit
+                    TransactionType.EXPENSE -> todayExpense += tx.amount
+                    TransactionType.INCOME -> todayIncome += tx.amount
+                    TransactionType.TRANSFER -> Unit
                 }
             }
         }
         val elapsedDays = (ChronoUnit.DAYS.between(cycleCtx.cycle.startDate, today) + 1L)
             .coerceIn(1L, cycleCtx.cycle.totalDays.toLong())
         val dailyAverageExpense = cycleCtx.totalExpense / elapsedDays
+        val cycleDaysRemaining = (ChronoUnit.DAYS.between(today, cycleCtx.cycle.endDate) + 1L)
+            .toInt()
+            .coerceAtLeast(1)
+
+        // Last 7 days daily spending sparkline bars
+        val expenseByDay = cycleCtx.sevenDayWindowTransactions
+            .filter { it.type == TransactionType.EXPENSE }
+            .groupBy { BillingCycleCalculator.toLocalDate(it.timestamp) }
+            .mapValues { (_, list) -> list.fold(0L) { acc, tx -> acc + tx.amount } }
+
+        val lastSevenDaysBars = (6 downTo 0).map { daysAgo ->
+            val date = today.minusDays(daysAgo.toLong())
+            DailyBarData(
+                dateIso = date.toString(),
+                shortLabel = date.format(SparklineShortDayFmt),
+                fullDateLabel = date.format(SparklineFullDayFmt),
+                expense = expenseByDay[date] ?: 0L,
+            )
+        }
 
         val upcomingBillItems = upcomingRules
             .filter { !it.autoCreate }
@@ -206,12 +253,18 @@ class HomeViewModel @Inject constructor(
 
         HomeUiState(
             totalBalance = totalBalance,
+            totalPositiveWalletBalance = totalPositiveWalletBalance,
             periodIncome = cycleCtx.totalIncome,
             periodExpense = cycleCtx.totalExpense,
+            periodNetFlow = cycleCtx.totalIncome - cycleCtx.totalExpense,
             todayExpense = todayExpense,
             todayIncome = todayIncome,
             todayTransactionCount = todayTxCount,
             dailyAverageExpense = dailyAverageExpense,
+            lastSevenDaysBars = lastSevenDaysBars,
+            totalMonthlyBudget = totalMonthlyBudget,
+            budgetProgressPercent = budgetProgressPercent,
+            cycleDaysRemaining = cycleDaysRemaining,
             currencyCode = prefs.currencyCode,
             cycleStartDay = prefs.cycleStartDay,
             currentCycle = cycleCtx.cycle,
@@ -260,6 +313,12 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun deleteQuickPreset(presetId: Long) {
+        viewModelScope.launch {
+            quickPresetRepository.deletePreset(presetId)
+        }
+    }
+
     fun recordUpcomingBill(rule: RecurringRule) {
         viewModelScope.launch {
             val savedTx = recordRecurringBillUseCase(rule)
@@ -269,6 +328,26 @@ class HomeViewModel @Inject constructor(
                     transaction = savedTx,
                 ),
             )
+        }
+    }
+
+    fun saveBudget(
+        categoryId: Long?,
+        amountLimit: Long,
+        autoRenew: Boolean,
+    ) {
+        if (amountLimit <= 0L) return
+        val periodKey = uiState.value.currentCycle.periodKey
+        viewModelScope.launch {
+            budgetRepository.upsertBudget(
+                Budget(
+                    categoryId = categoryId,
+                    amountLimit = amountLimit,
+                    periodKey = periodKey,
+                    autoRenew = autoRenew,
+                ),
+            )
+            _events.emit(HomeEvent.BudgetSaved)
         }
     }
 
@@ -315,6 +394,7 @@ class HomeViewModel @Inject constructor(
         val totalIncome: Long,
         val totalExpense: Long,
         val cycleTransactions: List<Transaction>,
+        val sevenDayWindowTransactions: List<Transaction>,
         val budgets: List<Budget>,
     )
 }
