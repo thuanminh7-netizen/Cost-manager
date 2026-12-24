@@ -7,7 +7,6 @@ import com.app.expense.domain.model.BillingCycleCalculator
 import com.app.expense.domain.model.BillingCycleRange
 import com.app.expense.domain.model.Category
 import com.app.expense.domain.model.CurrencyCatalog
-import com.app.expense.domain.model.QuickPresetWithDetails
 import com.app.expense.domain.model.RecurringRule
 import com.app.expense.domain.model.Transaction
 import com.app.expense.domain.model.TransactionWithDetails
@@ -22,6 +21,17 @@ data class UpcomingBillItem(
 )
 
 @Immutable
+data class HomeCategorySlice(
+    val id: Long,
+    val category: Category?,
+    val amount: Long,
+    val percentage: Float,
+    val transactionCount: Int,
+    val colorHex: String,
+    val iconName: String,
+)
+
+@Immutable
 data class HomeUiState(
     val totalBalance: Long = 0L,
     val totalPositiveWalletBalance: Long = 0L,
@@ -33,6 +43,8 @@ data class HomeUiState(
     val todayTransactionCount: Int = 0,
     val dailyAverageExpense: Long = 0L,
     val lastSevenDaysBars: List<DailyBarData> = emptyList(),
+    val categorySlices: List<HomeCategorySlice> = emptyList(),
+    val totalCategoryCount: Int = 0,
     val totalMonthlyBudget: Long = 0L,
     val budgetProgressPercent: Int = 0,
     val cycleDaysRemaining: Int = 1,
@@ -46,18 +58,10 @@ data class HomeUiState(
     val upcomingBills: List<UpcomingBillItem> = emptyList(),
     val wallets: List<WalletWithBalance> = emptyList(),
     val expenseCategories: List<Category> = emptyList(),
-    val presets: List<QuickPresetWithDetails> = emptyList(),
     val recentTransactions: List<TransactionWithDetails> = emptyList(),
 )
 
 sealed interface HomeEvent {
-    data class PresetRecorded(
-        val label: String,
-        val amountMinorUnits: Long,
-        val currencyCode: String,
-        val transaction: Transaction,
-    ) : HomeEvent
-
     data class BillRecorded(
         val title: String,
         val transaction: Transaction,

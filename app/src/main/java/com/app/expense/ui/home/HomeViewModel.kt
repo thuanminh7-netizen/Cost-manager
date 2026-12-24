@@ -9,8 +9,6 @@ import com.app.expense.domain.model.BillingCycleCalculator
 import com.app.expense.domain.model.Budget
 import com.app.expense.domain.model.Category
 import com.app.expense.domain.model.CategoryType
-import com.app.expense.domain.model.QuickPreset
-import com.app.expense.domain.model.QuickPresetWithDetails
 import com.app.expense.domain.model.RecurringRule
 import com.app.expense.domain.model.Transaction
 import com.app.expense.domain.model.TransactionType
@@ -18,12 +16,10 @@ import com.app.expense.domain.model.TransactionWithDetails
 import com.app.expense.domain.model.WalletWithBalance
 import com.app.expense.domain.repository.BudgetRepository
 import com.app.expense.domain.repository.CategoryRepository
-import com.app.expense.domain.repository.QuickPresetRepository
 import com.app.expense.domain.repository.RecurringRuleRepository
 import com.app.expense.domain.repository.TransactionRepository
 import com.app.expense.domain.repository.UserPreferencesRepository
 import com.app.expense.domain.repository.WalletRepository
-import com.app.expense.domain.usecase.ApplyQuickPresetUseCase
 import com.app.expense.domain.usecase.DeleteTransactionUseCase
 import com.app.expense.domain.usecase.EnsureCycleBudgetsUseCase
 import com.app.expense.domain.usecase.RecordRecurringBillUseCase
@@ -54,6 +50,7 @@ import kotlin.math.roundToInt
 
 private val SparklineShortDayFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
 private val SparklineFullDayFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+private const val AGGREGATED_OTHER_SLICE_ID = -1L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -63,9 +60,7 @@ class HomeViewModel @Inject constructor(
     transactionRepository: TransactionRepository,
     private val budgetRepository: BudgetRepository,
     recurringRuleRepository: RecurringRuleRepository,
-    private val quickPresetRepository: QuickPresetRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val applyQuickPresetUseCase: ApplyQuickPresetUseCase,
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
     private val recordRecurringBillUseCase: RecordRecurringBillUseCase,
     private val ensureCycleBudgetsUseCase: EnsureCycleBudgetsUseCase,
@@ -126,14 +121,12 @@ class HomeViewModel @Inject constructor(
     private val coreDataFlow = combine(
         walletRepository.observeActiveWalletsWithBalance(),
         categoryRepository.observeActiveCategories(),
-        quickPresetRepository.observePresets(),
         transactionRepository.observeRecentTransactions(limit = 5),
         transactionRepository.observeTransactionCount(),
-    ) { wallets, categories, presets, recentTxs, txCount ->
+    ) { wallets, categories, recentTxs, txCount ->
         HomeCoreBundle(
             wallets = wallets,
             categories = categories,
-            presets = presets,
             recentTxs = recentTxs,
             txCount = txCount,
         )
@@ -155,14 +148,6 @@ class HomeViewModel @Inject constructor(
         val totalPositiveWalletBalance = bundle.wallets
             .filter { it.currentBalance > 0L }
             .fold(0L) { acc, item -> acc + item.currentBalance }
-
-        val presetsWithDetails = bundle.presets.map { preset ->
-            QuickPresetWithDetails(
-                preset = preset,
-                wallet = walletById[preset.walletId],
-                category = categoryById[preset.categoryId],
-            )
-        }
 
         val recentDetails = bundle.recentTxs.map { tx ->
             TransactionWithDetails(
@@ -239,6 +224,59 @@ class HomeViewModel @Inject constructor(
             )
         }
 
+        // Cycle expense breakdown by category for the interactive Home Donut Chart
+        val expenseTxsWithCategory = cycleCtx.cycleTransactions
+            .filter { it.type == TransactionType.EXPENSE && it.categoryId != null }
+        val categorizedExpenseTotal = expenseTxsWithCategory.fold(0L) { acc, tx -> acc + tx.amount }
+
+        val rawSortedSlices = expenseTxsWithCategory
+            .groupBy { it.categoryId!! }
+            .entries
+            .mapNotNull { (catId, txs) ->
+                val cat = categoryById[catId] ?: return@mapNotNull null
+                val sum = txs.fold(0L) { acc, tx -> acc + tx.amount }
+                if (sum <= 0L) return@mapNotNull null
+                val pct = if (categorizedExpenseTotal > 0L) {
+                    sum.toFloat() / categorizedExpenseTotal.toFloat()
+                } else {
+                    0f
+                }
+                HomeCategorySlice(
+                    id = cat.id,
+                    category = cat,
+                    amount = sum,
+                    percentage = pct,
+                    transactionCount = txs.size,
+                    colorHex = cat.colorHex,
+                    iconName = cat.iconName,
+                )
+            }
+            .sortedByDescending { it.amount }
+
+        val totalCategoryCount = rawSortedSlices.size
+        val displaySlices = if (rawSortedSlices.size <= 5) {
+            rawSortedSlices
+        } else {
+            val topFour = rawSortedSlices.take(4)
+            val rest = rawSortedSlices.drop(4)
+            val otherSum = rest.fold(0L) { acc, item -> acc + item.amount }
+            val otherCount = rest.fold(0) { acc, item -> acc + item.transactionCount }
+            val otherPct = if (categorizedExpenseTotal > 0L) {
+                otherSum.toFloat() / categorizedExpenseTotal.toFloat()
+            } else {
+                0f
+            }
+            topFour + HomeCategorySlice(
+                id = AGGREGATED_OTHER_SLICE_ID,
+                category = null,
+                amount = otherSum,
+                percentage = otherPct,
+                transactionCount = otherCount,
+                colorHex = "#64748B",
+                iconName = "more_horiz",
+            )
+        }
+
         val upcomingBillItems = upcomingRules
             .filter { !it.autoCreate }
             .map { rule ->
@@ -262,6 +300,8 @@ class HomeViewModel @Inject constructor(
             todayTransactionCount = todayTxCount,
             dailyAverageExpense = dailyAverageExpense,
             lastSevenDaysBars = lastSevenDaysBars,
+            categorySlices = displaySlices,
+            totalCategoryCount = totalCategoryCount,
             totalMonthlyBudget = totalMonthlyBudget,
             budgetProgressPercent = budgetProgressPercent,
             cycleDaysRemaining = cycleDaysRemaining,
@@ -275,7 +315,6 @@ class HomeViewModel @Inject constructor(
             upcomingBills = upcomingBillItems,
             wallets = bundle.wallets,
             expenseCategories = bundle.categories.filter { it.type == CategoryType.EXPENSE },
-            presets = presetsWithDetails,
             recentTransactions = recentDetails,
         )
     }
@@ -296,26 +335,6 @@ class HomeViewModel @Inject constructor(
     fun dismissDriveBackupBanner() {
         viewModelScope.launch {
             userPreferencesRepository.setDriveBannerDismissed(true)
-        }
-    }
-
-    fun triggerPreset(preset: QuickPreset) {
-        viewModelScope.launch {
-            val savedTx = applyQuickPresetUseCase(preset)
-            _events.emit(
-                HomeEvent.PresetRecorded(
-                    label = preset.label,
-                    amountMinorUnits = preset.amount,
-                    currencyCode = uiState.value.currencyCode,
-                    transaction = savedTx,
-                ),
-            )
-        }
-    }
-
-    fun deleteQuickPreset(presetId: Long) {
-        viewModelScope.launch {
-            quickPresetRepository.deletePreset(presetId)
         }
     }
 
@@ -357,34 +376,9 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun createQuickPreset(
-        label: String,
-        amountMinorUnits: Long,
-        categoryId: Long,
-    ) {
-        val cleanLabel = label.trim()
-        val walletId = uiState.value.wallets.firstOrNull()?.wallet?.id ?: return
-        if (cleanLabel.isEmpty() || amountMinorUnits <= 0L) return
-
-        viewModelScope.launch {
-            val nextSort = (uiState.value.presets.maxOfOrNull { it.preset.sortOrder } ?: -1) + 1
-            quickPresetRepository.upsertPreset(
-                QuickPreset(
-                    label = cleanLabel,
-                    type = CategoryType.EXPENSE,
-                    amount = amountMinorUnits,
-                    walletId = walletId,
-                    categoryId = categoryId,
-                    sortOrder = nextSort,
-                ),
-            )
-        }
-    }
-
     private data class HomeCoreBundle(
         val wallets: List<WalletWithBalance>,
         val categories: List<Category>,
-        val presets: List<QuickPreset>,
         val recentTxs: List<Transaction>,
         val txCount: Int,
     )

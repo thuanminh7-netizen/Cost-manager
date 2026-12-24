@@ -1,5 +1,7 @@
 package com.app.expense.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -13,11 +15,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -39,6 +45,7 @@ import com.app.expense.ui.theme.AppTheme
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 @Immutable
 data class DonutSliceData(
@@ -556,4 +563,200 @@ fun MiniSevenDaySparkline(
         }
     }
 }
+
+/**
+ * Animated, interactive Donut Chart crafted for the Home dashboard (120Hz Canvas).
+ * Features smooth entrance sweep animation, outer glow halo on the selected slice,
+ * crisp slice gaps, and tap-to-inspect center readout.
+ */
+@Composable
+fun HomeAnimatedDonutChart(
+    slices: List<DonutSliceData>,
+    totalAmount: Long,
+    totalCategoryCount: Int,
+    currencyCode: String,
+    isPrivacyModeEnabled: Boolean,
+    selectedCategoryId: Long?,
+    onSliceTap: (Long?) -> Unit,
+    modifier: Modifier = Modifier,
+    chartSize: androidx.compose.ui.unit.Dp = 154.dp,
+) {
+    val haptic = LocalHapticFeedback.current
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val innerHaloColor = MaterialTheme.colorScheme.outlineVariant
+    val selectedSlice = slices.firstOrNull { it.categoryId == selectedCategoryId }
+
+    val sweepProgress = remember { Animatable(0f) }
+    LaunchedEffect(slices.size, totalAmount) {
+        if (totalAmount > 0L && slices.isNotEmpty()) {
+            sweepProgress.snapTo(0f)
+            sweepProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 620, easing = FastOutSlowInEasing),
+            )
+        } else {
+            sweepProgress.snapTo(1f)
+        }
+    }
+
+    Box(
+        modifier = modifier.size(chartSize),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(
+            modifier = Modifier
+                .size(chartSize)
+                .pointerInput(slices, totalAmount) {
+                    detectTapGestures { offset ->
+                        if (slices.isEmpty() || totalAmount <= 0L) return@detectTapGestures
+                        val centerX = size.width / 2f
+                        val centerY = size.height / 2f
+                        val dx = offset.x - centerX
+                        val dy = offset.y - centerY
+                        val radius = hypot(dx, dy)
+                        val maxRadius = minOf(centerX, centerY)
+                        val innerRadius = maxRadius * 0.48f
+
+                        // Tapping inside the donut hole resets selection to total
+                        if (radius < innerRadius) {
+                            if (selectedCategoryId != null) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSliceTap(null)
+                            }
+                            return@detectTapGestures
+                        }
+                        if (radius > maxRadius) return@detectTapGestures
+
+                        var angleDeg = (atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI).toFloat() + 90f
+                        if (angleDeg < 0f) angleDeg += 360f
+
+                        var cumulative = 0f
+                        for (slice in slices) {
+                            val sweep = slice.percentage * 360f
+                            if (angleDeg >= cumulative && angleDeg <= cumulative + sweep) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSliceTap(slice.categoryId)
+                                break
+                            }
+                            cumulative += sweep
+                        }
+                    }
+                },
+        ) {
+            val baseStroke = 19.dp.toPx()
+            val selectedStroke = 23.dp.toPx()
+            val glowStroke = 31.dp.toPx()
+            val pad = glowStroke / 2f + 2.dp.toPx()
+            val diameter = minOf(size.width, size.height) - pad * 2f
+            val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+            val arcSize = Size(diameter, diameter)
+
+            // Soft ring track
+            drawArc(
+                color = trackColor.copy(alpha = 0.72f),
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = baseStroke, cap = StrokeCap.Butt),
+            )
+
+            // Crisp inner precision accent ring
+            drawCircle(
+                color = innerHaloColor.copy(alpha = 0.45f),
+                radius = diameter / 2f - baseStroke / 2f - 4.dp.toPx(),
+                style = Stroke(width = 1.dp.toPx()),
+            )
+
+            if (slices.isNotEmpty() && totalAmount > 0L) {
+                val animatedTotalDegrees = 360f * sweepProgress.value
+                var startAngle = -90f
+                val gapDeg = if (slices.size > 1) 2.4f else 0f
+
+                for (slice in slices) {
+                    val rawSweep = slice.percentage * animatedTotalDegrees
+                    if (rawSweep <= 0.1f) continue
+                    val sweep = (rawSweep - gapDeg).coerceAtLeast(1.2f)
+                    val isSelected = slice.categoryId == selectedCategoryId
+                    val alpha = if (selectedCategoryId == null || isSelected) 1f else 0.30f
+
+                    if (isSelected) {
+                        // Subtle colored glow halo behind the selected slice
+                        drawArc(
+                            color = slice.color.copy(alpha = 0.22f),
+                            startAngle = startAngle,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = Stroke(width = glowStroke, cap = StrokeCap.Butt),
+                        )
+                    }
+
+                    drawArc(
+                        color = slice.color.copy(alpha = alpha),
+                        startAngle = startAngle,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(
+                            width = if (isSelected) selectedStroke else baseStroke,
+                            cap = StrokeCap.Butt,
+                        ),
+                    )
+                    startAngle += rawSweep
+                }
+            }
+        }
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            modifier = Modifier.padding(horizontal = 24.dp),
+        ) {
+            Text(
+                text = selectedSlice?.label ?: stringResource(R.string.home_donut_center_total),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+            MoneyText(
+                amountMinorUnits = selectedSlice?.amount ?: totalAmount,
+                currencyCode = currencyCode,
+                isHidden = isPrivacyModeEnabled,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            if (selectedSlice != null) {
+                Surface(
+                    color = selectedSlice.color.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(50),
+                ) {
+                    Text(
+                        text = "${(selectedSlice.percentage * 100f).roundToInt()}%",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFeatureSettings = "tnum",
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = selectedSlice.color,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                    )
+                }
+            } else if (totalCategoryCount > 0) {
+                Text(
+                    text = stringResource(R.string.home_donut_categories_count, totalCategoryCount),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
 
